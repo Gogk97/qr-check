@@ -671,7 +671,7 @@ class _ProUpgradeSheetState extends State<ProUpgradeSheet> {
                               ? (_playReady
                                   ? 'Beli PRO — $priceLabel'
                                   : 'Muat Ulang Harga')
-                              : 'Beli PRO Sekarang ($kProFallbackPrice)',
+                              : 'Beli PRO Sekarang ($kQrisProAmountLabel)',
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

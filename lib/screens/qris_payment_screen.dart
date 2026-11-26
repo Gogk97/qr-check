@@ -9,6 +9,12 @@ import '../services/auth_service.dart';
 import '../services/payment_service.dart';
 import '../theme/app_theme.dart';
 
+/// Nominal PRO untuk jalur pembayaran QRIS manual (di luar Google Play).
+const int kQrisProAmount = 15000;
+
+/// Label nominal yang dipakai di UI, diturunkan dari [kQrisProAmount].
+const String kQrisProAmountLabel = 'Rp 15.000';
+
 class QrisPaymentScreen extends StatefulWidget {
   const QrisPaymentScreen({super.key});
 
@@ -17,7 +23,8 @@ class QrisPaymentScreen extends StatefulWidget {
 }
 
 class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
-  static const int _paymentAmount = 15000;
+  /// Nominal pembayaran QRIS manual (jalur non-Play). Ubah di sini saja.
+  static const int _paymentAmount = kQrisProAmount;
   static const String _qrisAssetPath = 'assets/images/qris_payment.png';
 
   final _formKey = GlobalKey<FormState>();
@@ -741,10 +748,10 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
               const Spacer(),
               InkWell(
                 onTap: () {
-                  Clipboard.setData(const ClipboardData(text: '15000'));
+                  Clipboard.setData(const ClipboardData(text: '$kQrisProAmount'));
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Nominal Rp 15.000 disalin ke clipboard!'),
+                      content: Text('Nominal $kQrisProAmountLabel disalin ke clipboard!'),
                       duration: Duration(seconds: 2),
                     ),
                   );
@@ -761,7 +768,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Rp 15.000',
+                        kQrisProAmountLabel,
                         style: TextStyle(
                           color: AppTheme.inkColor(isDark),
                           fontSize: 16,
@@ -949,7 +956,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
           const SizedBox(height: 10),
           _buildStepItem('1', 'Buka m-Banking (BCA, Mandiri, BRI, BNI) atau E-Wallet (GoPay, OVO, DANA, ShopeePay).', isDark),
           _buildStepItem('2', 'Pilih menu "Bayar via QRIS" -> scan langsung atau unggah foto QRIS di atas.', isDark),
-          _buildStepItem('3', 'Ketik nominal transfer tepat Rp 15.000 lalu selesaikan pembayaran.', isDark),
+          _buildStepItem('3', 'Ketik nominal transfer tepat $kQrisProAmountLabel lalu selesaikan pembayaran.', isDark),
           _buildStepItem('4', 'Screenshot bukti transaksi Anda lalu unggah pada form di bawah ini.', isDark),
         ],
       ),
