@@ -125,8 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
           fileSize: await file.length(),
           photoDate: await file.lastModified(),
         );
-        if (item != null) {
-          _items.insert(0, item);
+        if (item != null && _addItemIfNew(item)) {
           added++;
         }
       } catch (e) {
@@ -194,11 +193,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 (item.assetId != null && item.assetId!.isNotEmpty) ||
                 item.file.existsSync())
             .toList();
-        if (mounted && loaded.isNotEmpty) {
+
+        // Bersihkan duplikat historis: asset galeri yang sama tersimpan lebih
+        // dari sekali (akibat pemindaian ganda sebelum perbaikan 1.1.3).
+        final deduped = dedupeByAssetId(loaded);
+        final removedDuplicates = loaded.length - deduped.length;
+
+        if (mounted && deduped.isNotEmpty) {
           setState(() {
             _items.clear();
-            _items.addAll(loaded);
+            _items.addAll(deduped);
           });
+          if (removedDuplicates > 0) {
+            AppLog.d('🧹 $removedDuplicates entri duplikat dibersihkan saat memuat');
+            await _saveItemsToStorage();
+          }
           // Bersihkan item kedaluwarsa + file yatim saat aplikasi dibuka.
           await _applyRetention(notify: true);
           await ImageStorageService.purgeOrphanFiles(
@@ -303,6 +312,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _scanAllGalleryPhotos() async {
+    // Cegah pemindaian ganda: dua proses bersamaan memakai _processedCount yang
+    // sama sehingga progres bisa melebihi 100% dan hasil terduplikasi.
+    if (_isBatchProcessing) return;
     try {
       final PermissionState ps = await PhotoManager.requestPermissionExtend(
         requestOption: const PermissionRequestOption(
@@ -940,6 +952,30 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
+  /// Jumlah foto yang sudah diproses, dibatasi agar tidak melebihi total.
+  int get _scanProcessed {
+    final total = _totalGalleryCount > 0 ? _totalGalleryCount : _totalToProcess;
+    final done = _alreadyScannedCount + _processedCount;
+    if (total <= 0) return done;
+    return done > total ? total : done;
+  }
+
+  /// Total foto yang menjadi acuan progres.
+  int get _scanTotal =>
+      _totalGalleryCount > 0 ? _totalGalleryCount : _totalToProcess;
+
+  /// Tambahkan item hanya bila asset galeri yang sama belum ada.
+  bool _addItemIfNew(ScannedItem item) {
+    final id = item.assetId;
+    if (id != null && id.isNotEmpty) {
+      for (final existing in _items) {
+        if (existing.assetId == id) return false;
+      }
+    }
+    _items.insert(0, item);
+    return true;
+  }
+
   /// Pemrosesan concurrent streaming untuk entitas galeri (3 concurrent workers)
   Future<void> _processEntities(List<AssetEntity> entities) async {
     setState(() {
@@ -982,7 +1018,7 @@ class _HomeScreenState extends State<HomeScreen> {
               photoDate: entity.createDateTime,
             );
 
-            if (item != null) _items.insert(0, item);
+            if (item != null) _addItemIfNew(item);
           }
         } catch (e) {
           AppLog.d('Error scanning entity ${entity.id}: $e');
@@ -1014,9 +1050,8 @@ class _HomeScreenState extends State<HomeScreen> {
             _processedCount >= entities.length) {
           lastNotificationTime = now;
           notificationService.showScanProgress(
-            processedCount: _alreadyScannedCount + _processedCount,
-            totalToProcess:
-                _totalGalleryCount > 0 ? _totalGalleryCount : _totalToProcess,
+            processedCount: _scanProcessed,
+            totalToProcess: _scanTotal,
             qrisFoundCount: qrisCount,
           );
         }
@@ -2265,7 +2300,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 _isCancelRequested
                                     ? 'Menghentikan pemindaian...'
                                     : (_totalGalleryCount > 0
-                                        ? 'Memindai galeri... (${_alreadyScannedCount + _processedCount} / $_totalGalleryCount)'
+                                        ? 'Memindai galeri... ($_scanProcessed / $_totalGalleryCount)'
                                         : 'Memindai galeri... ($_processedCount / $_totalToProcess)'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -2298,7 +2333,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 6),
                         Text(
                           _totalGalleryCount > 0
-                              ? '${(((_alreadyScannedCount + _processedCount) / (_totalGalleryCount == 0 ? 1 : _totalGalleryCount)) * 100).toInt()}%'
+                              ? '${((_scanProcessed / (_totalGalleryCount == 0 ? 1 : _totalGalleryCount)) * 100).toInt()}%'
                               : '${((_processedCount / (_totalToProcess == 0 ? 1 : _totalToProcess)) * 100).toInt()}%',
                           style: const TextStyle(
                             fontSize: 12,
@@ -2358,8 +2393,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(3),
                       child: LinearProgressIndicator(
                         value: _totalGalleryCount > 0
-                            ? (_alreadyScannedCount + _processedCount) /
-                                _totalGalleryCount
+                            ? (_scanProcessed / _totalGalleryCount)
                             : (_totalToProcess > 0
                                 ? _processedCount / _totalToProcess
                                 : null),
@@ -3001,7 +3035,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: _scanAllGalleryPhotos,
+                    onPressed:
+                        _isBatchProcessing ? null : _scanAllGalleryPhotos,
                     icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
                     label: const Text('Mulai Pindai Galeri'),
                     style: ElevatedButton.styleFrom(

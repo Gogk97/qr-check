@@ -41,9 +41,12 @@ class NotificationService {
   }) async {
     await init();
 
-    final int percent = totalToProcess > 0
-        ? ((processedCount / totalToProcess) * 100).toInt()
-        : 0;
+    // Batasi agar tidak pernah menampilkan lebih dari 100%.
+    final int capped = totalToProcess > 0 && processedCount > totalToProcess
+        ? totalToProcess
+        : processedCount;
+    final int percent =
+        totalToProcess > 0 ? ((capped / totalToProcess) * 100).toInt() : 0;
 
     final androidDetails = AndroidNotificationDetails(
       'scan_progress_channel_v2',
@@ -54,7 +57,7 @@ class NotificationService {
       ongoing: true,
       showProgress: true,
       maxProgress: totalToProcess,
-      progress: processedCount,
+      progress: capped,
       onlyAlertOnce: true,
       icon: '@mipmap/ic_launcher',
     );
@@ -73,7 +76,7 @@ class NotificationService {
     await _notifications.show(
       888,
       'Memindai Galeri ($percent%)',
-      'Diproses: $processedCount / $totalToProcess foto • Ditemukan $qrisFoundCount QRIS',
+      'Diproses: $capped / $totalToProcess foto • Ditemukan $qrisFoundCount QRIS',
       notificationDetails,
     );
   }

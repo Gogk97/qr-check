@@ -89,6 +89,21 @@ class QRISDetails {
       );
 }
 
+/// Fungsi murni untuk membersihkan entri ganda berdasarkan `assetId` galeri.
+///
+/// Pemindaian ganda (sebelum 1.1.3) bisa menyimpan foto yang sama lebih dari
+/// sekali. Entri pertama dipertahankan, sisanya dibuang.
+List<ScannedItem> dedupeByAssetId(List<ScannedItem> items) {
+  final seen = <String>{};
+  final result = <ScannedItem>[];
+  for (final item in items) {
+    final id = item.assetId;
+    if (id != null && id.isNotEmpty && !seen.add(id)) continue;
+    result.add(item);
+  }
+  return result;
+}
+
 class ScannedItem {
   final String id;
   File file;
