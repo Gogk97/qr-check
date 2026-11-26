@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hapus Akun &amp; Data — Qristal</title>
+<meta name="description" content="Cara meminta penghapusan akun dan data pada aplikasi Qristal (com.qrcheck.app.qr_check).">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; max-width: 780px; padding: 0 22px 80px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.65; color: #16202b; background: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e8eef5; background: #0f1620; }
+    a { color: #6fb3ff; }
+    .box { background: #17212e; border-color: #26313f; }
+    h2 { border-color: #26313f; }
+    .hero { background: #121816; border-color: #232d29; }
+    .hero p { color: #8e9993; }
+    .cta { background: #0B8760; color: #fff; }
+  }
+  .hero {
+    margin: 32px 0 8px; padding: 26px 24px; border-radius: 18px;
+    background: #f4f7f5; border: 1px solid #e5e9ef;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.5px; }
+  .hero p { margin: 0; font-size: 14px; color: #5b6660; }
+  h2 { font-size: 17px; margin-top: 34px; padding-bottom: 6px; border-bottom: 1px solid #e5e9ef; }
+  ul, ol { padding-left: 20px; }
+  li { margin: 7px 0; }
+  .box { border: 1px solid #e5e9ef; background: #f7f9fb; border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
+  .cta {
+    display: inline-block; margin: 6px 0 4px; padding: 12px 20px; border-radius: 10px;
+    background: #0B8760; color: #fff; text-decoration: none; font-weight: 700; font-size: 14.5px;
+  }
+  code { background: rgba(127,127,127,.15); padding: 1px 6px; border-radius: 4px; font-size: 90%; }
+  .meta { color: #6b7a8c; font-size: 13px; margin-top: 26px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #e5e9ef; vertical-align: top; }
+  th { font-weight: 700; }
+  @media (prefers-color-scheme: dark) { th, td { border-color: #26313f; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Hapus Akun &amp; Data</h1>
+  <p>Qristal (<code>com.qrcheck.app.qr_check</code>) — permintaan penghapusan akun dan data pribadi.</p>
+</div>
+
+<h2>Ringkasan</h2>
+<p>Qristal hanya menyimpan data akun bila Anda masuk dengan Google. Jika Anda memakai <strong>mode Tamu</strong>, tidak ada data akun yang tersimpan di server kami — seluruh data berada di perangkat Anda dan terhapus saat aplikasi di-uninstall atau data aplikasi dibersihkan.</p>
+
+<h2>Cara meminta penghapusan</h2>
+<ol>
+  <li>Kirim email dari alamat Google yang Anda pakai untuk masuk ke Qristal.</li>
+  <li>Gunakan subjek: <code>Hapus Akun Qristal</code></li>
+  <li>Sertakan alamat email akun dan, bila ada, ID transaksi pembelian PRO (opsional).</li>
+  <li>Kami akan membalas konfirmasi dan menyelesaikan penghapusan dalam <strong>maksimal 30 hari</strong>.</li>
+</ol>
+
+<p><a class="cta" href="mailto:gekaogenk@gmail.com?subject=Hapus%20Akun%20Qristal&body=Mohon%20hapus%20akun%20Qristal%20saya.%0A%0AEmail%20akun%3A%20%0AID%20transaksi%20PRO%20(opsional)%3A%20">Kirim permintaan penghapusan</a></p>
+<p>Atau kirim manual ke <a href="mailto:gekaogenk@gmail.com">gekaogenk@gmail.com</a>.</p>
+
+<h2>Data yang dihapus</h2>
+<table>
+  <tr><th>Data</th><th>Status</th></tr>
+  <tr><td>Akun dan identitas Google (nama, email, foto profil)</td><td>Dihapus</td></tr>
+  <tr><td>Profil aplikasi, status PRO, sisa kuota</td><td>Dihapus</td></tr>
+  <tr><td>Catatan perangkat untuk pencegahan penyalahgunaan kuota</td><td>Dihapus</td></tr>
+  <tr><td>Foto dan QRIS di galeri Anda</td><td>Tidak pernah dikirim ke server — tetap di perangkat, Anda kendalikan penuh</td></tr>
+  <tr><td>Bukti transaksi pembelian (ID order, token pembelian)</td><td>Disimpan terbatas sesuai kewajiban pembukuan/pajak, lalu dihapus</td></tr>
+</table>
+
+<h2>Catatan penting</h2>
+<ul>
+  <li>Penghapusan akun tidak membatalkan pembelian PRO yang sudah dilakukan melalui Google Play. Untuk pengembalian dana, ajukan melalui <a href="https://support.google.com/googleplay/answer/2479637" rel="noopener">bantuan Google Play</a>.</li>
+  <li>Jika Anda hanya ingin menghapus data di perangkat: buka <em>Setelan Android → Aplikasi → Qristal → Penyimpanan → Hapus data</em>, atau uninstall aplikasi.</li>
+  <li>Iklan ditampilkan melalui Google AdMob; pengenal iklan dapat Anda atur ulang melalui <em>Setelan → Google → Iklan</em>.</li>
+</ul>
+
+<p class="meta">Terakhir diperbarui: 26 November 2026 · Berlaku untuk Qristal (<code>com.qrcheck.app.qr_check</code>)</p>
+
+<p><a href="/">← Kembali ke Kebijakan Privasi</a></p>
+
+</body>
+</html>
