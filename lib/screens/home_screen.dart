@@ -15,6 +15,7 @@ import '../services/auth_service.dart';
 import '../services/duplicate_service.dart';
 import '../services/image_scanner_service.dart';
 import '../services/image_storage_service.dart';
+import '../services/gallery_permission_service.dart';
 import '../services/in_app_update_service.dart';
 import '../services/monetization_service.dart';
 import '../services/notification_service.dart';
@@ -53,7 +54,12 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  /// Di-set ketika pengguna diarahkan ke Pengaturan; begitu kembali ke app,
+  /// izin dicek ulang lalu pemindaian dilanjutkan otomatis.
+  bool _pendingScanAfterPermission = false;
+  bool _limitedNoticeShown = false;
+
   final ImagePicker _picker = ImagePicker();
   final ImageScannerService _scannerService = ImageScannerService();
 
@@ -81,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadItemsFromStorage();
     _syncUserToCloudOnStartup();
     _initShareIntent();
@@ -162,7 +169,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!_pendingScanAfterPermission) return;
+    _pendingScanAfterPermission = false;
+    // Kembali dari Pengaturan: cek ulang, lanjutkan pemindaian bila sudah diizinkan.
+    GalleryPermissionService.check().then((status) {
+      if (!mounted) return;
+      if (canScanWith(status)) {
+        _scanAllGalleryPhotos();
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _shareSub?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -311,31 +334,97 @@ class _HomeScreenState extends State<HomeScreen> {
     return list;
   }
 
+  /// Galeri tidak terbaca walau izin sudah diberikan (MediaStore belum siap,
+  /// atau izin dicabut lewat Pengaturan).
+  Future<void> _showGalleryUnreadableDialog() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final openSettings = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.cardColor(isDark),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Galeri belum bisa dibaca',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          'Izin sudah diberikan, tetapi sistem belum membuka akses ke foto. '
+          'Buka Pengaturan lalu pastikan izin "Foto dan video" diizinkan penuh, '
+          'atau coba pindai lagi.',
+          style: TextStyle(
+            fontSize: 13.5,
+            height: 1.55,
+            color: AppTheme.mutedColor(isDark),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Coba lagi'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11)),
+            ),
+            child: const Text('Buka Pengaturan'),
+          ),
+        ],
+      ),
+    );
+
+    if (openSettings == true) {
+      await GalleryPermissionService.openSettings();
+    } else {
+      _pendingScanAfterPermission = false;
+      await _scanAllGalleryPhotos();
+    }
+  }
+
   Future<void> _scanAllGalleryPhotos() async {
     // Cegah pemindaian ganda: dua proses bersamaan memakai _processedCount yang
     // sama sehingga progres bisa melebihi 100% dan hasil terduplikasi.
     if (_isBatchProcessing) return;
     try {
-      final PermissionState ps = await PhotoManager.requestPermissionExtend(
-        requestOption: const PermissionRequestOption(
-          androidPermission: AndroidPermission(
-            type: RequestType.image,
-            mediaLocation: false,
-          ),
-        ),
-      );
+      // 1) Cek status tanpa dialog; minta hanya bila belum pernah ditentukan.
+      var status = await GalleryPermissionService.check();
+      if (status == GalleryAccessStatus.restricted ||
+          status == GalleryAccessStatus.denied) {
+        status = await GalleryPermissionService.request();
+      }
 
-      if (!ps.hasAccess) {
+      // 2) Izin ditolak / dibatasi sistem → arahkan ke Pengaturan, bukan snackbar buntu.
+      if (!canScanWith(status)) {
+        _pendingScanAfterPermission = true;
+        if (!mounted) return;
+        await GalleryPermissionService.explain(context, status);
+        return;
+      }
+
+      // 3) Akses sebagian (Android 14 "Select photos"): beri tahu sekali, tetap boleh lanjut.
+      if (status == GalleryAccessStatus.limited && !_limitedNoticeShown) {
+        _limitedNoticeShown = true;
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                  'Izin galeri diperlukan untuk membaca dan memindai foto QR/QRIS.'),
-              backgroundColor: Colors.red,
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 6),
+              content: const Text(
+                  'Akses foto terbatas: hanya foto yang Anda pilih yang dipindai.'),
+              action: SnackBarAction(
+                label: 'Perbaiki',
+                onPressed: () {
+                  _pendingScanAfterPermission = true;
+                  GalleryPermissionService.explain(
+                      context, GalleryAccessStatus.limited);
+                },
+              ),
             ),
           );
         }
-        return;
       }
 
       // Tampilkan indikator proses langsung aktif agar UI memberikan umpan balik instan ke pengguna!
@@ -346,24 +435,20 @@ class _HomeScreenState extends State<HomeScreen> {
         _totalToProcess = 0;
       });
 
-      final List<AssetPathEntity> paths = await PhotoManager.getAssetPathList(
-        type: RequestType.image,
-        onlyAll: true,
-      );
+      // 4) Baca album dengan retry: sebagian perangkat mengembalikan daftar
+      //    kosong sesaat setelah izin baru diberikan.
+      final AssetPathEntity? album =
+          await GalleryPermissionService.resolveAllAlbum();
 
-      if (paths.isEmpty) {
+      if (album == null) {
         if (mounted) {
           setState(() => _isBatchProcessing = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text(
-                    'Tidak ada album foto yang ditemukan di galeri HP Anda.')),
-          );
+          _pendingScanAfterPermission = true;
+          await _showGalleryUnreadableDialog();
         }
         return;
       }
 
-      final AssetPathEntity album = paths.first;
       final int totalCount = await album.assetCountAsync;
 
       if (totalCount == 0) {
