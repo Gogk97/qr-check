@@ -39,6 +39,7 @@ class AppTheme {
   static const Color dangerRed = Color(0xFFDC2626); // Semantic Destructive
 
   // Helper getters for adaptive 3-tone surfaces
+  static Color bgColor(bool isDark) => isDark ? backgroundDark : backgroundLight;
   static Color cardColor(bool isDark) => isDark ? surfaceDark : surfaceLight;
   static Color subtleBg(bool isDark) => isDark ? surfaceSubtleDark : surfaceSubtleLight;
   static Color borderColor(bool isDark) => isDark ? borderDark : borderLight;

@@ -33,6 +33,7 @@ import 'backup_screen.dart';
 import 'favorites_screen.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
+import 'receipts_screen.dart';
 import 'report_screen.dart';
 import 'trash_screen.dart';
 import '../utils/app_log.dart';
@@ -1580,6 +1581,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         color: AppTheme.inkColor(isDark), size: 18),
                     label: Text(
                       'Periksa Pembaruan',
+                      style: TextStyle(
+                          color: AppTheme.inkColor(isDark),
+                          fontWeight: FontWeight.w600),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: AppTheme.borderColor(isDark)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      ReceiptsScreen.open(context);
+                    },
+                    icon: Icon(Icons.document_scanner_outlined,
+                        color: AppTheme.inkColor(isDark), size: 18),
+                    label: Text(
+                      'Bukti Transfer (OCR)',
                       style: TextStyle(
                           color: AppTheme.inkColor(isDark),
                           fontWeight: FontWeight.w600),
