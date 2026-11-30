@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "164527004887",
+    "project_id": "qristal-2da58",
+    "storage_bucket": "qristal-2da58.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:164527004887:android:7199b5b58b140993f4e492",
+        "android_client_info": {
+          "package_name": "com.qrcheck.app.qr_check"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyByUJWRLLgKk6_oisHevp_ZFvpw2n_JUO0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
