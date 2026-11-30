@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transfer_receipt.dart';
 import '../services/receipt_scan_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ad_banner.dart';
 
 /// Daftar bukti transfer hasil OCR on-device.
 class ReceiptsScreen extends StatefulWidget {
@@ -330,6 +331,8 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
           ),
         ],
       ),
+      // Banner adaptif di bawah konten (otomatis hilang untuk PRO).
+      bottomNavigationBar: const AdBanner(),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

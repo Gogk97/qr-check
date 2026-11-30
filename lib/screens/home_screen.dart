@@ -16,6 +16,7 @@ import '../services/duplicate_service.dart';
 import '../services/image_scanner_service.dart';
 import '../services/image_storage_service.dart';
 import '../services/gallery_permission_service.dart';
+import '../services/feature_flags_service.dart';
 import '../services/in_app_update_service.dart';
 import '../services/monetization_service.dart';
 import '../services/notification_service.dart';
@@ -720,7 +721,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Tandai / lepas favorit. Khusus PRO; pengguna gratis diarahkan ke upsell.
   Future<void> _toggleFavorite(ScannedItem item) async {
-    final isPro = await MonetizationService.isProUser();
+    final isPro = await MonetizationService.hasProAccess();
     if (!isPro) {
       if (mounted) await _showFavoritesProSheet();
       return;
@@ -733,7 +734,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openFavorites() async {
-    final isPro = await MonetizationService.isProUser();
+    final isPro = await MonetizationService.hasProAccess();
     if (!isPro) {
       if (mounted) await _showFavoritesProSheet();
       return;
@@ -897,7 +898,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Buka halaman Laporan QRIS (PRO).
   Future<void> _openReport() async {
-    final isPro = await MonetizationService.isProUser();
+    final isPro = await MonetizationService.hasProAccess();
     if (!isPro) {
       if (mounted) {
         await _showProSheet(
@@ -918,7 +919,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Rapikan nama file QRIS menjadi mudah dibaca (PRO).
   Future<void> _autoRenameAll() async {
-    final isPro = await MonetizationService.isProUser();
+    final isPro = await MonetizationService.hasProAccess();
     if (!isPro) {
       if (mounted) {
         await _showProSheet(
@@ -1500,7 +1501,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                  if (!isPro) ...[
+                  if (!isPro && FeatureFlags.instance.proPaymentEnabled.value) ...[
                     const SizedBox(height: 14),
                     ElevatedButton.icon(
                       onPressed: () async {
@@ -2135,6 +2136,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _saveItemsToStorage();
       // Gating interstitial AdMob: hanya dihitung dari aksi hapus yang berhasil.
       AdService.noteUserAction();
+      // Tampilkan bila syarat frekuensi terpenuhi (2 menit & 3 aksi).
+      if (mounted) {
+        MonetizationService.showInterstitialAd(context).ignore();
+      }
 
       if (!mounted) return;
       final offlineNote = QuotaService.usedOffline

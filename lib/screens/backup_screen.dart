@@ -9,6 +9,7 @@ import '../models/scanned_item.dart';
 import '../services/backup_service.dart';
 import '../services/monetization_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ad_banner.dart';
 import '../utils/app_log.dart';
 
 /// Halaman backup & pemulihan data QRIS.
@@ -50,7 +51,7 @@ class _BackupScreenState extends State<BackupScreen> {
   bool _busy = false;
 
   Future<void> _createBackup() async {
-    final isPro = await MonetizationService.isProUser();
+    final isPro = await MonetizationService.hasProAccess();
     if (!isPro) {
       if (!mounted) return;
       await MonetizationService.openProPurchase(context);
@@ -64,6 +65,9 @@ class _BackupScreenState extends State<BackupScreen> {
     setState(() => _busy = true);
     try {
       final file = await BackupService.createBackup(widget.items);
+      if (mounted) {
+        await MonetizationService.showInterstitialAd(context);
+      }
       final size = await file.length();
       await Share.shareXFiles(
         [XFile(file.path, mimeType: BackupService.mimeType)],
@@ -289,6 +293,8 @@ class _BackupScreenState extends State<BackupScreen> {
           ],
         ),
       ),
+      // Banner adaptif di bawah konten (otomatis hilang untuk PRO).
+      bottomNavigationBar: const AdBanner(),
       body: SafeArea(
         top: false,
         child: ListView(

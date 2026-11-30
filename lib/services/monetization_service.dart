@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../screens/qris_payment_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/pro_celebration_dialog.dart';
+import 'feature_flags_service.dart';
 import 'ad_service.dart';
 import 'play_billing_service.dart';
 import 'supabase_service.dart';
@@ -27,6 +28,15 @@ class MonetizationService {
     await prefs.setBool(_celebrationSeenKey, true);
     if (!context.mounted) return;
     await showProCelebration(context);
+  }
+
+  /// Apakah pengguna boleh memakai fitur PRO.
+  ///
+  /// Bila pembayaran PRO dimatikan dari Remote Config, semua fitur terbuka
+  /// untuk semua pengguna (monetisasi dialihkan ke iklan).
+  static Future<bool> hasProAccess({String? userId}) async {
+    if (!FeatureFlags.instance.proPaymentEnabled.value) return true;
+    return isProUser(userId: userId);
   }
 
   static Future<bool> isProUser({String? userId}) async {
@@ -93,6 +103,8 @@ class MonetizationService {
   /// - Dibatasi frekuensi (min. 2 menit & setiap 3 aksi) agar tidak melanggar
   ///   kebijakan Play soal iklan mengganggu.
   static Future<void> showInterstitialAd(BuildContext context) async {
+    // Flag Remote Config: matikan seluruh interstitial tanpa rilis baru.
+    if (!FeatureFlags.instance.interstitialEnabled.value) return;
     final isPro = await isProUser();
     if (isPro) return; // PRO user bebas iklan!
     if (!context.mounted) return;

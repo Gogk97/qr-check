@@ -5,6 +5,7 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'services/auth_service.dart';
 import 'services/ad_service.dart';
+import 'services/feature_flags_service.dart';
 import 'services/supabase_service.dart';
 import 'theme/app_theme.dart';
 
@@ -17,6 +18,9 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSizeBytes = 80 << 20; // 80 MB
   PaintingBinding.instance.imageCache.maximumSize = 300; // maks. 300 gambar
   await SupabaseService.initialize();
+  // Remote Config: flag fitur (mis. mematikan pembayaran PRO) dari server.
+  // Tidak menahan startup — nilai default dipakai lebih dulu, lalu diperbarui.
+  await FeatureFlags.instance.initialize();
   // AdMob diinisialisasi tanpa di-await: jangan menunda startup aplikasi.
   // Preload rewarded & interstitial berjalan di latar belakang.
   AdService.initialize();

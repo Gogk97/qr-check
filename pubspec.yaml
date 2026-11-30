@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.5+9
+version: 1.1.6+10
 
 environment:
   sdk: ^3.5.0
@@ -45,6 +45,9 @@ dependencies:
   shared_preferences: ^2.2.3
   google_mlkit_barcode_scanning: ^0.14.1
   google_mlkit_text_recognition: 0.15.0
+  # Remote Config — versi dipin agar cocok dengan Dart 3.5 / Flutter 3.24
+  firebase_core: 4.7.0
+  firebase_remote_config: 6.4.0
   zxing2: ^0.2.4
   image: ^4.10.1
   http: ^1.6.0

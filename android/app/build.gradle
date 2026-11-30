@@ -5,6 +5,12 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Firebase hanya diaktifkan bila google-services.json tersedia.
+// Tanpa file itu, build tetap jalan dan Remote Config memakai nilai default.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
+
 // Release signing: isi android/key.properties (lihat key.properties.example).
 // Kalau file belum ada, build release tetap jalan dengan debug key (hanya untuk lokal).
 def keystoreProperties = new Properties()

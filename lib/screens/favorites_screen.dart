@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../models/scanned_item.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ad_banner.dart';
 import '../widgets/scanned_item_card.dart';
 
 enum _FavFilter { all, qris, qr }
@@ -216,6 +217,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
         ],
       ),
+      // Banner adaptif di bawah konten (otomatis hilang untuk PRO).
+      bottomNavigationBar: const AdBanner(),
       body: SafeArea(
         top: false,
         child: all.isEmpty
