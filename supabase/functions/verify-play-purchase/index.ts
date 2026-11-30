@@ -70,6 +70,28 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, error: "unknown_product" }, 400);
     }
 
+    // 0) Rate limit: maksimal 10 percobaan verifikasi per jam per pengguna.
+    //    Mencegah spam yang membakar kuota Google Play Developer API.
+    try {
+      const { data: allowed, error: rlError } = await admin.rpc(
+        "check_rate_limit_for",
+        {
+          p_user: userId,
+          p_action: "verify_purchase",
+          p_max: 10,
+          p_window: "1 hour",
+        },
+      );
+      if (rlError) {
+        // Gagal menghitung limit tidak boleh memblokir pembeli sah.
+        console.error("rate_limit_error", rlError.message);
+      } else if (allowed === false) {
+        return json({ success: false, error: "rate_limited" }, 429);
+      }
+    } catch (e) {
+      console.error("rate_limit_exception", String(e));
+    }
+
     // 1) Verifikasi ke Google Play (jangan percaya data dari client).
     const purchase = await fetchProductPurchase(purchaseToken);
     const state = purchase.purchaseStateContext?.purchaseState;
