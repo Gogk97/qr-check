@@ -25,7 +25,7 @@ import '../services/quota_service.dart';
 import '../services/share_intent_service.dart';
 import '../services/trash_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/ad_banner.dart';
+import '../services/ad_gate.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/scanned_item_card.dart';
 import '../widgets/stats_card.dart';
@@ -604,11 +604,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int get _needsReviewCount => QrisAuditService.countNeedsReview(_items);
 
   Future<void> _openAudit() async {
+    if (!await AdGate.allow(context)) return;
+    if (!mounted) return;
     await AuditScreen.open(context, _items);
     if (mounted) setState(() {});
   }
 
   Future<void> _openTrash() async {
+    if (!await AdGate.allow(context)) return;
+    if (!mounted) return;
     final restored = await TrashScreen.open(context);
     if (restored.isEmpty || !mounted) return;
     setState(() => _items.insertAll(0, restored));
@@ -618,6 +622,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // --------------------------------------------------------- Backup & pulih
 
   Future<void> _openBackup() async {
+    if (!await AdGate.allow(context)) return;
+    if (!mounted) return;
     await BackupScreen.open(
       context,
       items: _items,
@@ -647,6 +653,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
       return;
     }
+
+    if (!await AdGate.allow(context)) return;
+
+    if (!mounted) return;
 
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
@@ -739,6 +749,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (mounted) await _showFavoritesProSheet();
       return;
     }
+    if (!mounted) return;
+    if (!await AdGate.allow(context)) return;
     if (!mounted) return;
 
     await FavoritesScreen.open(
@@ -914,6 +926,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     if (!mounted) return;
+    if (!await AdGate.allow(context)) return;
+    if (!mounted) return;
     await ReportScreen.open(context, items: _items);
   }
 
@@ -937,6 +951,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
       return;
     }
+
+    if (!mounted) return;
+    if (!await AdGate.allow(context)) return;
+    if (!mounted) return;
 
     final targets = _items.where((e) => e.isQRIS).toList();
     if (targets.isEmpty) {
@@ -1595,8 +1613,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
-                    onPressed: () {
+                    onPressed: () async {
                       Navigator.of(ctx).pop();
+                      if (!await AdGate.allow(context)) return;
+                      if (!mounted) return;
                       ReceiptsScreen.open(context);
                     },
                     icon: Icon(Icons.document_scanner_outlined,
@@ -2905,11 +2925,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
       ),
-      // Banner AdMob: tidak tampil untuk PRO, dan tidak memakan ruang bila gagal dimuat.
+      // Tanpa banner: iklan hanya muncul dari tombol fitur (AdGate).
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const AdBanner(),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             decoration: BoxDecoration(

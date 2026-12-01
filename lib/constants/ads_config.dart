@@ -60,10 +60,14 @@ class AdsConfig {
 
   // --- Kebijakan frekuensi (UX + kebijakan Play: jangan agresif) -----------
   /// Jeda minimum antar interstitial.
-  static const Duration interstitialMinInterval = Duration(seconds: 120);
+  ///
+  /// Iklan dipicu oleh **tombol fitur**, jadi nilainya dibuat pendek agar
+  /// terasa responsif — tetapi tetap dibatasi 1 menit supaya tidak dianggap
+  /// iklan mengganggu oleh kebijakan Play.
+  static const Duration interstitialMinInterval = Duration(seconds: 60);
 
-  /// Interstitial baru muncul setelah sekian aksi hapus berhasil.
-  static const int interstitialAfterActions = 3;
+  /// Interstitial muncul pada aksi fitur pertama (tanpa banner di layar).
+  static const int interstitialAfterActions = 1;
 
   /// Batas waktu memuat iklan sebelum menyerah (ms).
   static const Duration loadTimeout = Duration(seconds: 12);

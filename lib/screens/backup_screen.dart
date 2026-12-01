@@ -9,7 +9,6 @@ import '../models/scanned_item.dart';
 import '../services/backup_service.dart';
 import '../services/monetization_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/ad_banner.dart';
 import '../utils/app_log.dart';
 
 /// Halaman backup & pemulihan data QRIS.
@@ -294,7 +293,6 @@ class _BackupScreenState extends State<BackupScreen> {
         ),
       ),
       // Banner adaptif di bawah konten (otomatis hilang untuk PRO).
-      bottomNavigationBar: const AdBanner(),
       body: SafeArea(
         top: false,
         child: ListView(

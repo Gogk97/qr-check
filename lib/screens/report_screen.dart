@@ -6,7 +6,6 @@ import '../models/scanned_item.dart';
 import '../services/export_service.dart';
 import '../services/monetization_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/ad_banner.dart';
 
 enum _RangePreset { d7, d30, d90, all, custom }
 
@@ -373,7 +372,6 @@ class _ReportScreenState extends State<ReportScreen> {
         ],
       ),
       // Banner adaptif di bawah konten (otomatis hilang untuk PRO).
-      bottomNavigationBar: const AdBanner(),
       body: _all.isEmpty
           ? _buildEmpty(isDark)
           : SafeArea(
