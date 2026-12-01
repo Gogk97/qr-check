@@ -403,6 +403,11 @@ class QuotaService {
   static Future<bool> watchRewardedAdForQuota(BuildContext context) async {
     if (!context.mounted) return false;
 
+    // PRO = bebas iklan. Kuota tidak relevan bagi PRO, jadi jangan paksa
+    // mereka menonton rewarded ad hanya untuk menambah kuota.
+    if (await MonetizationService.isProUser()) return true;
+    if (!context.mounted) return false;
+
     final userId = SupabaseService.isInitialized
         ? SupabaseService.client.auth.currentUser?.id
         : null;

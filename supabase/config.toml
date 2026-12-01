@@ -437,3 +437,8 @@ verify_jwt = true
 # diverifikasi di dalam function, jadi JWT Supabase harus dimatikan.
 [functions.play-rtdn]
 verify_jwt = false
+
+# admob-ssv dipanggil server Google (SSV AdMob) dengan tanda tangan ECDSA yang
+# diverifikasi di dalam function, jadi JWT Supabase dimatikan.
+[functions.admob-ssv]
+verify_jwt = false
