@@ -45,6 +45,12 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
+        // Buang ABI emulator (x86/x86_64). Perangkat pengguna selalu ARM,
+        // dan library ML Kit untuk x86 saja menyumbang ~33 MB di AAB.
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a"
+        }
+
         // AdMob App ID. Default = test App ID resmi Google (aman untuk dev).
         // Rilis produksi: flutter build appbundle -PadmobAppId=ca-app-pub-XXXX~YYYY
         manifestPlaceholders["admobAppId"] =
