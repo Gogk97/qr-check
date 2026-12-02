@@ -25,6 +25,7 @@ import '../services/quota_service.dart';
 import '../services/share_intent_service.dart';
 import '../services/trash_service.dart';
 import '../theme/app_theme.dart';
+import '../services/account_service.dart';
 import '../services/ad_gate.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/scanned_item_card.dart';
@@ -1683,6 +1684,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: () async {
+                      final navigator = Navigator.of(context);
+                      Navigator.of(ctx).pop();
+                      final done = await _confirmDeleteAccount();
+                      if (!done || !mounted) return;
+                      navigator.pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                        (route) => false,
+                      );
+                    },
+                    child: Text(
+                      'Hapus Akun Permanen',
+                      style: TextStyle(
+                        color: AppTheme.dangerRed.withOpacity(0.85),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1690,6 +1713,99 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       },
     );
+  }
+
+  /// Konfirmasi hapus akun: pengguna harus mengetik "HAPUS".
+  Future<bool> _confirmDeleteAccount() async {
+    final controller = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) {
+        final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: AppTheme.cardColor(isDark),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Hapus akun permanen?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Akun, data pembelian, dan riwayat kuota akan dihapus dari '
+                'server dan tidak bisa dipulihkan.\n\n'
+                'Foto QRIS di galeri Anda TIDAK dihapus — file itu tetap milik '
+                'Anda.\n\n'
+                'Ketik ${AccountService.confirmationWord} untuk melanjutkan.',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: AppTheme.mutedColor(isDark),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  hintText: AccountService.confirmationWord,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: Text('Batal',
+                  style: TextStyle(color: AppTheme.mutedColor(isDark))),
+            ),
+            TextButton(
+              onPressed: () {
+                if (!AccountService.isConfirmationValid(controller.text)) {
+                  ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                    const SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text('Teks konfirmasi belum sesuai.'),
+                    ),
+                  );
+                  return;
+                }
+                Navigator.of(dialogCtx).pop(true);
+              },
+              child: const Text('Hapus',
+                  style: TextStyle(
+                      color: AppTheme.dangerRed, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return false;
+
+    try {
+      await AccountService.deleteAccount();
+      if (!mounted) return false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Akun dihapus. Sampai jumpa.'),
+        ),
+      );
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Gagal menghapus akun: $e'),
+        ),
+      );
+      return false;
+    }
   }
 
   void _toggleSelectAll() {
