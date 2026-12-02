@@ -52,7 +52,14 @@ else
 fi
 echo
 
-"${FLUTTER}" build appbundle --release ${DEFINES[@]+"${DEFINES[@]}"}
+# Hanya ABI perangkat nyata (buang x86/x86_64 untuk emulator) -> AAB lebih kecil.
+# --obfuscate + --split-debug-info: libapp.so lebih ramping; file simbol
+# disimpan di build/symbols untuk membaca stack trace bila perlu.
+"${FLUTTER}" build appbundle --release \
+  --target-platform android-arm,android-arm64 \
+  --obfuscate \
+  --split-debug-info=build/symbols \
+  ${DEFINES[@]+"${DEFINES[@]}"}
 
 echo
 echo "✅ Selesai: build/app/outputs/bundle/release/app-release.aab"

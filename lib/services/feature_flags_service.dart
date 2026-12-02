@@ -22,7 +22,7 @@ class FeatureFlags {
   // ── Nilai default (dipakai bila Firebase belum tersedia) ─────────────────
   static const bool defaultProPaymentEnabled = true;
   static const bool defaultInterstitialEnabled = true;
-  static const int defaultFreeQuotaDaily = 5;
+  static const int defaultFreeQuotaDaily = 20;
 
   final ValueNotifier<bool> proPaymentEnabled =
       ValueNotifier<bool>(defaultProPaymentEnabled);

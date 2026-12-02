@@ -82,6 +82,46 @@ class _BackupScreenState extends State<BackupScreen> {
     }
   }
 
+  /// Simpan file `.qristal` langsung ke penyimpanan perangkat (folder Download)
+  /// lewat dialog sistem — tanpa share sheet, jadi backup tidak hilang.
+  Future<void> _saveToDevice() async {
+    final isPro = await MonetizationService.hasProAccess();
+    if (!isPro) {
+      if (!mounted) return;
+      await MonetizationService.openProPurchase(context);
+      return;
+    }
+    if (widget.items.isEmpty) {
+      _snack('Belum ada QRIS untuk dibackup.');
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final file = await BackupService.createBackup(widget.items);
+      final bytes = await file.readAsBytes();
+      final name = file.uri.pathSegments.last;
+
+      final saved = await FilePicker.platform.saveFile(
+        dialogTitle: 'Simpan backup Qristal',
+        fileName: name,
+        bytes: bytes,
+        type: FileType.any,
+      );
+
+      if (!mounted) return;
+      if (saved == null) {
+        _snack('Dibatalkan — file tidak disimpan.');
+        return;
+      }
+      _snack('✅ Backup disimpan ke: $saved');
+    } catch (e) {
+      if (mounted) _snack('Gagal menyimpan backup: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _restore() async {
     setState(() => _busy = true);
     try {
@@ -309,6 +349,19 @@ class _BackupScreenState extends State<BackupScreen> {
               actionLabel: 'Buat & bagikan',
               pro: true,
               onPressed: _busy ? null : _createBackup,
+            ),
+            const SizedBox(height: 12),
+            _card(
+              isDark,
+              icon: Icons.save_alt_rounded,
+              title: 'Simpan ke perangkat',
+              description:
+                  'Menyimpan file .qristal langsung ke folder Download. Pilih '
+                  '"Downloads" saat dialog muncul — tidak perlu share, dan file '
+                  'tidak hilang saat share sheet ditutup.',
+              actionLabel: 'Simpan file',
+              pro: true,
+              onPressed: _busy ? null : _saveToDevice,
             ),
             const SizedBox(height: 12),
             _card(

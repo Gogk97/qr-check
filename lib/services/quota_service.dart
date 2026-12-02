@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import 'ad_service.dart';
 import 'auth_service.dart';
 import 'device_service.dart';
+import 'feature_flags_service.dart';
 import 'monetization_service.dart';
 import 'supabase_service.dart';
 import '../utils/app_log.dart';
@@ -25,7 +26,15 @@ class QuotaService {
 
   /// Batas pemakaian tanpa jaringan per hari. Mencegah bypass dengan
   /// mematikan internet, tetapi tetap memberi jalan saat sinyal buruk.
+  /// Nilai cadangan bila Remote Config tidak tersedia.
   static const int offlineDailyAllowance = 20;
+
+  /// Jatah kuota offline harian — bisa diubah dari Firebase Remote Config
+  /// (`free_quota_daily`) tanpa merilis aplikasi baru.
+  static int get dailyAllowance {
+    final remote = FeatureFlags.instance.freeQuotaDaily.value;
+    return remote > 0 ? remote : offlineDailyAllowance;
+  }
 
   static bool _usedOffline = false;
 
@@ -213,10 +222,10 @@ class QuotaService {
 
     if (prefs.getString(_offlineDateKey) != today) {
       await prefs.setString(_offlineDateKey, today);
-      await prefs.setInt(_offlineAllowanceKey, offlineDailyAllowance);
+      await prefs.setInt(_offlineAllowanceKey, dailyAllowance);
     }
 
-    final allowance = prefs.getInt(_offlineAllowanceKey) ?? offlineDailyAllowance;
+    final allowance = prefs.getInt(_offlineAllowanceKey) ?? dailyAllowance;
     if (allowance < count) {
       _lastQuotaError =
           'Kuota offline habis ($allowance tersisa hari ini). Sambungkan '
