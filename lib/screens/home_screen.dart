@@ -1323,6 +1323,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final remainingQuota = await QuotaService.getRemainingQuota();
     if (!mounted) return;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Akun tamu tetap punya jalur hapus akun (syarat Data deletion Play),
+    // tetapi teksnya harus jujur: tidak ada email, datanya lokal + identitas
+    // tamu di server, dan kuota perangkat tidak ikut di-reset.
+    final isGuest = user?.isGuest ?? true;
 
     if (!context.mounted) return;
     showModalBottomSheet(
@@ -1689,7 +1693,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     onPressed: () async {
                       final navigator = Navigator.of(context);
                       Navigator.of(ctx).pop();
-                      final done = await _confirmDeleteAccount();
+                      final done = await _confirmDeleteAccount(isGuest: isGuest);
                       if (!done || !mounted) return;
                       navigator.pushAndRemoveUntil(
                         MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -1697,7 +1701,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       );
                     },
                     child: Text(
-                      'Hapus Akun Permanen',
+                      isGuest ? 'Hapus Akun Tamu & Data' : 'Hapus Akun Permanen',
                       style: TextStyle(
                         color: AppTheme.dangerRed.withOpacity(0.85),
                         fontWeight: FontWeight.w600,
@@ -1716,7 +1720,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// Konfirmasi hapus akun: pengguna harus mengetik "HAPUS".
-  Future<bool> _confirmDeleteAccount() async {
+  Future<bool> _confirmDeleteAccount({required bool isGuest}) async {
     final controller = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1726,17 +1730,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           backgroundColor: AppTheme.cardColor(isDark),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Hapus akun permanen?'),
+          title: Text(
+              isGuest ? 'Hapus akun tamu & data?' : 'Hapus akun permanen?'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Akun, data pembelian, dan riwayat kuota akan dihapus dari '
-                'server dan tidak bisa dipulihkan.\n\n'
-                'Foto QRIS di galeri Anda TIDAK dihapus — file itu tetap milik '
-                'Anda.\n\n'
-                'Ketik ${AccountService.confirmationWord} untuk melanjutkan.',
+                isGuest
+                    ? 'Identitas tamu di server, riwayat kuota, dan data scan '
+                        'di perangkat ini akan dihapus dan tidak bisa '
+                        'dipulihkan.\n\n'
+                        'Foto QRIS di galeri Anda TIDAK dihapus — file itu '
+                        'tetap milik Anda.\n\n'
+                        'Kuota perangkat ini tidak di-reset, dan Anda bisa '
+                        'masuk lagi sebagai tamu baru kapan saja.\n\n'
+                        'Ketik ${AccountService.confirmationWord} untuk '
+                        'melanjutkan.'
+                    : 'Akun, data pembelian, dan riwayat kuota akan dihapus '
+                        'dari server dan tidak bisa dipulihkan.\n\n'
+                        'Foto QRIS di galeri Anda TIDAK dihapus — file itu '
+                        'tetap milik Anda.\n\n'
+                        'Ketik ${AccountService.confirmationWord} untuk '
+                        'melanjutkan.',
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.45,
@@ -1801,7 +1817,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('Gagal menghapus akun: $e'),
+          content: Text(e is AccountException
+              ? e.message
+              : 'Gagal menghapus akun: $e'),
         ),
       );
       return false;
