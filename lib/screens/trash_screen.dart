@@ -229,7 +229,7 @@ class _TrashScreenState extends State<TrashScreen> {
                               Expanded(
                                 child: Text(
                                   '${_entries.length} item · otomatis dibersihkan '
-                                  'setelah 24 jam.',
+                                  'setelah ${TrashService.retentionLabel}.',
                                   style: TextStyle(
                                     fontSize: 11,
                                     height: 1.4,
@@ -398,8 +398,8 @@ class _TrashScreenState extends State<TrashScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Item yang Anda hapus akan muncul di sini selama 24 jam dan '
-              'bisa dipulihkan.',
+              'Item yang Anda hapus akan muncul di sini selama '
+              '${TrashService.retentionLabel} dan bisa dipulihkan.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,

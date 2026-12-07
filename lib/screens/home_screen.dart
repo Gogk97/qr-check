@@ -31,6 +31,7 @@ import '../widgets/app_logo.dart';
 import '../widgets/scanned_item_card.dart';
 import '../widgets/stats_card.dart';
 import '../widgets/delete_account_dialog.dart';
+import '../widgets/trash_info_sheet.dart';
 import 'audit_screen.dart';
 import 'backup_screen.dart';
 import 'favorites_screen.dart';
@@ -2098,7 +2099,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final confirmed = await _showConfirmDeleteModal(
       items: selected,
       title: 'Hapus ${selected.length} Foto Terpilih?',
-      subtitle: 'Foto akan dibersihkan permanen dari galeri ponsel.',
+      subtitle: 'Foto asli di galeri akan dihapus permanen. Salinan Qristal '
+          'disimpan di Tempat Sampah selama ${TrashService.retentionLabel}.',
     );
     if (!confirmed) return;
 
@@ -2195,7 +2197,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return true;
     }).toList();
 
-    // Salinan lokal dipindah ke tempat sampah (bisa dipulihkan 24 jam).
+    // Salinan lokal dipindah ke tempat sampah (bisa dipulihkan selama
+    // TrashService.retentionLabel — default 24 jam, lihat AppConfig).
     final trashed = <TrashEntry>[];
     for (final item in itemsToRemove) {
       final entry = await TrashService.move(
@@ -2214,11 +2217,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _saveItemsToStorage();
       // Gating interstitial AdMob: hanya dihitung dari aksi hapus yang berhasil.
       AdService.noteUserAction();
+
+      // Info hapus permanen + jalan pintas ke halaman Tempat Sampah.
+      var openedTrash = false;
+      if (trashed.isNotEmpty) {
+        if (!mounted) return;
+        openedTrash = await showTrashInfoSheet(
+          context,
+          itemCount: trashed.length,
+          galleryDeleted:
+              itemsToRemove.any((i) => (i.assetId ?? '').isNotEmpty),
+        );
+        if (!mounted) return;
+        if (openedTrash) {
+          await _openTrash();
+          if (!mounted) return;
+        }
+      }
+
       // Tampilkan bila syarat frekuensi terpenuhi (2 menit & 3 aksi).
       if (mounted) {
         MonetizationService.showInterstitialAd(context).ignore();
       }
 
+      // Pengguna sudah diarahkan ke Tempat Sampah: tidak perlu snackbar lagi.
+      if (openedTrash) return;
       if (!mounted) return;
       final offlineNote = QuotaService.usedOffline
           ? ' · kuota tersinkron otomatis saat online'

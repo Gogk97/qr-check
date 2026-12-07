@@ -4,7 +4,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
+import '../constants/app_config.dart';
 import '../utils/app_log.dart';
+import 'trash_service.dart';
 
 /// Flag fitur yang dikendalikan dari Firebase Remote Config.
 ///
@@ -18,11 +20,13 @@ class FeatureFlags {
   static const String kProPaymentEnabled = 'pro_payment_enabled';
   static const String kInterstitialEnabled = 'interstitial_enabled';
   static const String kFreeQuotaDaily = 'free_quota_daily';
+  static const String kTrashRetentionHours = 'trash_retention_hours';
 
   // ── Nilai default (dipakai bila Firebase belum tersedia) ─────────────────
   static const bool defaultProPaymentEnabled = true;
   static const bool defaultInterstitialEnabled = true;
   static const int defaultFreeQuotaDaily = 20;
+  static const int defaultTrashRetentionHours = AppConfig.trashRetentionHours;
 
   final ValueNotifier<bool> proPaymentEnabled =
       ValueNotifier<bool>(defaultProPaymentEnabled);
@@ -30,6 +34,8 @@ class FeatureFlags {
       ValueNotifier<bool>(defaultInterstitialEnabled);
   final ValueNotifier<int> freeQuotaDaily =
       ValueNotifier<int>(defaultFreeQuotaDaily);
+  final ValueNotifier<int> trashRetentionHours =
+      ValueNotifier<int>(defaultTrashRetentionHours);
 
   bool _ready = false;
   bool get isReady => _ready;
@@ -49,6 +55,7 @@ class FeatureFlags {
         kProPaymentEnabled: defaultProPaymentEnabled,
         kInterstitialEnabled: defaultInterstitialEnabled,
         kFreeQuotaDaily: defaultFreeQuotaDaily,
+        kTrashRetentionHours: defaultTrashRetentionHours,
       });
       await rc.setConfigSettings(RemoteConfigSettings(
         fetchTimeout: const Duration(seconds: 10),
@@ -90,12 +97,20 @@ class FeatureFlags {
     interstitialEnabled.value = rc.getBool(kInterstitialEnabled);
     final quota = rc.getInt(kFreeQuotaDaily);
     freeQuotaDaily.value = quota > 0 ? quota : defaultFreeQuotaDaily;
+
+    final trashHours = rc.getInt(kTrashRetentionHours);
+    final validHours =
+        trashHours > 0 ? trashHours : defaultTrashRetentionHours;
+    trashRetentionHours.value = validHours;
+    TrashService.setRetentionHours(validHours);
   }
 
   void _applyDefaults() {
     proPaymentEnabled.value = defaultProPaymentEnabled;
     interstitialEnabled.value = defaultInterstitialEnabled;
     freeQuotaDaily.value = defaultFreeQuotaDaily;
+    trashRetentionHours.value = defaultTrashRetentionHours;
+    TrashService.setRetentionHours(defaultTrashRetentionHours);
   }
 
   /// Hanya untuk pengujian: paksa nilai flag tanpa Firebase.
@@ -104,10 +119,15 @@ class FeatureFlags {
     bool? proPayment,
     bool? interstitial,
     int? freeQuota,
+    int? trashRetention,
   }) {
     if (proPayment != null) proPaymentEnabled.value = proPayment;
     if (interstitial != null) interstitialEnabled.value = interstitial;
     if (freeQuota != null) freeQuotaDaily.value = freeQuota;
+    if (trashRetention != null) {
+      trashRetentionHours.value = trashRetention;
+      TrashService.setRetentionHours(trashRetention);
+    }
   }
 
   @visibleForTesting

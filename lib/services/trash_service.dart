@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../constants/app_config.dart';
 import '../models/scanned_item.dart';
 import '../utils/app_log.dart';
 import 'image_storage_service.dart';
@@ -61,12 +62,33 @@ class TrashEntry {
 
 /// Tempat sampah sementara: file dipindah, bukan langsung dihapus.
 ///
-/// Memberi jendela 24 jam untuk membatalkan penghapusan. Setelah itu file
-/// dibersihkan otomatis saat aplikasi dibuka.
+/// Memberi jendela waktu (default [AppConfig.trashRetentionHours] jam) untuk
+/// membatalkan penghapusan. Setelah itu file dibersihkan otomatis saat
+/// aplikasi dibuka.
 class TrashService {
   TrashService._();
 
-  static const Duration retention = Duration(hours: 24);
+  static int _retentionHours = AppConfig.trashRetentionHours;
+
+  /// Masa simpan Tempat Sampah dalam **jam**.
+  ///
+  /// Default dari [AppConfig.trashRetentionHours]; Remote Config
+  /// (`trash_retention_hours`) boleh menimpanya lewat [setRetentionHours].
+  static int get retentionHours => _retentionHours;
+
+  /// Ubah masa simpan saat runtime (Remote Config / pengujian).
+  ///
+  /// Nilai < 1 diabaikan supaya item tidak langsung terhapus.
+  static void setRetentionHours(int hours) {
+    if (hours < 1) return;
+    _retentionHours = hours;
+  }
+
+  static Duration get retention => Duration(hours: _retentionHours);
+
+  /// Label siap tampil, mis. "24 jam" / "1 jam".
+  static String get retentionLabel =>
+      _retentionHours == 1 ? '1 jam' : '$_retentionHours jam';
   static const String _indexName = 'trash_index.json';
 
   static Directory? _cachedDir;
@@ -254,7 +276,7 @@ class TrashService {
     AppLog.d('🗑️ Tempat sampah dikosongkan (${all.length} item)');
   }
 
-  /// Bersihkan item yang sudah melewati masa retensi (24 jam).
+  /// Bersihkan item yang sudah melewati masa retensi.
   static Future<int> purgeExpired() async {
     final all = await list();
     final expired = all.where((e) => e.isExpired).toList();

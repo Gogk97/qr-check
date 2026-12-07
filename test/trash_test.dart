@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_check/constants/app_config.dart';
 import 'package:qr_check/models/scanned_item.dart';
 import 'package:qr_check/services/trash_service.dart';
 
@@ -48,6 +49,7 @@ void main() {
     trashDir = _tempDir('bin');
     storageDir = _tempDir('store');
     TrashService.overrideDirForTest(trashDir);
+    TrashService.setRetentionHours(AppConfig.trashRetentionHours);
   });
 
   tearDown(() => TrashService.overrideDirForTest(null));
@@ -181,6 +183,43 @@ void main() {
           .where((f) => !f.path.endsWith('trash_index.json'))
           .toList();
       expect(leftovers, isEmpty, reason: 'tidak ada gambar tertinggal');
+    });
+  });
+
+  group('TrashService.retention (config dalam jam)', () {
+    test('default mengikuti AppConfig', () {
+      expect(TrashService.retentionHours, AppConfig.trashRetentionHours);
+      expect(TrashService.retention,
+          Duration(hours: AppConfig.trashRetentionHours));
+      expect(TrashService.retentionLabel, '${AppConfig.trashRetentionHours} jam');
+    });
+
+    test('label 1 jam tetap "1 jam"', () {
+      TrashService.setRetentionHours(1);
+      expect(TrashService.retentionLabel, '1 jam');
+      expect(TrashService.retention, const Duration(hours: 1));
+    });
+
+    test('nilai kurang dari 1 jam diabaikan', () {
+      TrashService.setRetentionHours(0);
+      expect(TrashService.retentionHours, AppConfig.trashRetentionHours);
+    });
+
+    test('purgeExpired memakai masa simpan yang dikonfigurasi', () async {
+      TrashService.setRetentionHours(2);
+      final item = await _item(storageDir, 'cfg');
+      await TrashService.move(item);
+
+      // Mundurkan deletedAt 3 jam: lewat dari batas 2 jam.
+      final indexFile = File('${trashDir.path}/trash_index.json');
+      final raw = jsonDecode(await indexFile.readAsString()) as List;
+      (raw.first as Map<String, dynamic>)['deletedAt'] = DateTime.now()
+          .subtract(const Duration(hours: 3))
+          .toIso8601String();
+      await indexFile.writeAsString(jsonEncode(raw));
+
+      expect(await TrashService.purgeExpired(), 1);
+      expect(await TrashService.count(), 0);
     });
   });
 }
