@@ -30,6 +30,7 @@ import '../services/ad_gate.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/scanned_item_card.dart';
 import '../widgets/stats_card.dart';
+import '../widgets/delete_account_dialog.dart';
 import 'audit_screen.dart';
 import 'backup_screen.dart';
 import 'favorites_screen.dart';
@@ -1721,86 +1722,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Konfirmasi hapus akun: pengguna harus mengetik "HAPUS".
   Future<bool> _confirmDeleteAccount({required bool isGuest}) async {
-    final controller = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) {
-        final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: AppTheme.cardColor(isDark),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(
-              isGuest ? 'Hapus akun tamu & data?' : 'Hapus akun permanen?'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isGuest
-                    ? 'Identitas tamu di server, riwayat kuota, dan data scan '
-                        'di perangkat ini akan dihapus dan tidak bisa '
-                        'dipulihkan.\n\n'
-                        'Foto QRIS di galeri Anda TIDAK dihapus — file itu '
-                        'tetap milik Anda.\n\n'
-                        'Kuota perangkat ini tidak di-reset, dan Anda bisa '
-                        'masuk lagi sebagai tamu baru kapan saja.\n\n'
-                        'Ketik ${AccountService.confirmationWord} untuk '
-                        'melanjutkan.'
-                    : 'Akun, data pembelian, dan riwayat kuota akan dihapus '
-                        'dari server dan tidak bisa dipulihkan.\n\n'
-                        'Foto QRIS di galeri Anda TIDAK dihapus — file itu '
-                        'tetap milik Anda.\n\n'
-                        'Ketik ${AccountService.confirmationWord} untuk '
-                        'melanjutkan.',
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.45,
-                  color: AppTheme.mutedColor(isDark),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(
-                  hintText: AccountService.confirmationWord,
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: Text('Batal',
-                  style: TextStyle(color: AppTheme.mutedColor(isDark))),
-            ),
-            TextButton(
-              onPressed: () {
-                if (!AccountService.isConfirmationValid(controller.text)) {
-                  ScaffoldMessenger.of(dialogCtx).showSnackBar(
-                    const SnackBar(
-                      behavior: SnackBarBehavior.floating,
-                      content: Text('Teks konfirmasi belum sesuai.'),
-                    ),
-                  );
-                  return;
-                }
-                Navigator.of(dialogCtx).pop(true);
-              },
-              child: const Text('Hapus',
-                  style: TextStyle(
-                      color: AppTheme.dangerRed, fontWeight: FontWeight.w700)),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed != true || !mounted) return false;
+    final confirmed =
+        await showDeleteAccountConfirmDialog(context, isGuest: isGuest);
+    if (!confirmed || !mounted) return false;
 
     try {
       await AccountService.deleteAccount();
