@@ -89,14 +89,36 @@ class QRISDetails {
       );
 }
 
+/// Fungsi murni untuk membersihkan entri ganda berdasarkan `assetId` galeri.
+///
+/// Pemindaian ganda (sebelum 1.1.3) bisa menyimpan foto yang sama lebih dari
+/// sekali. Entri pertama dipertahankan, sisanya dibuang.
+List<ScannedItem> dedupeByAssetId(List<ScannedItem> items) {
+  final seen = <String>{};
+  final result = <ScannedItem>[];
+  for (final item in items) {
+    final id = item.assetId;
+    if (id != null && id.isNotEmpty && !seen.add(id)) continue;
+    result.add(item);
+  }
+  return result;
+}
+
 class ScannedItem {
   final String id;
-  final File file;
-  final String fileName;
+  File file;
+  String fileName;
   final String originalFileName;
   final String? assetId;
   final int fileSize;
   final DateTime addedAt;
+
+  /// Tanggal foto diambil, dibaca dari metadata galeri (MediaStore/EXIF).
+  /// `null` untuk foto lama yang dipindai sebelum fitur ini ada.
+  DateTime? photoDate;
+
+  /// Tanggal yang dipakai untuk laporan: tanggal foto, fallback ke waktu pindai.
+  DateTime get reportDate => photoDate ?? addedAt;
   bool isProcessing;
   bool hasQR;
   bool isQRIS;
@@ -106,6 +128,9 @@ class ScannedItem {
   String? errorMessage;
   bool isSelected;
 
+  /// Ditandai favorit oleh pengguna PRO. Disimpan lokal bersama item lain.
+  bool isFavorite;
+
   ScannedItem({
     required this.id,
     required this.file,
@@ -114,6 +139,7 @@ class ScannedItem {
     this.assetId,
     required this.fileSize,
     required this.addedAt,
+    this.photoDate,
     this.isProcessing = true,
     this.hasQR = false,
     this.isQRIS = false,
@@ -122,6 +148,7 @@ class ScannedItem {
     this.qrisDetails,
     this.errorMessage,
     this.isSelected = false,
+    this.isFavorite = false,
   }) : originalFileName = originalFileName ?? fileName;
 
   Map<String, dynamic> toJson() => {
@@ -132,6 +159,7 @@ class ScannedItem {
         'assetId': assetId,
         'fileSize': fileSize,
         'addedAt': addedAt.toIso8601String(),
+        'photoDate': photoDate?.toIso8601String(),
         'isProcessing': isProcessing,
         'hasQR': hasQR,
         'isQRIS': isQRIS,
@@ -139,6 +167,7 @@ class ScannedItem {
         'qrType': qrType,
         'qrisDetails': qrisDetails?.toJson(),
         'errorMessage': errorMessage,
+        'isFavorite': isFavorite,
       };
 
   factory ScannedItem.fromJson(Map<String, dynamic> json) => ScannedItem(
@@ -149,6 +178,9 @@ class ScannedItem {
         assetId: json['assetId'],
         fileSize: json['fileSize'] ?? 0,
         addedAt: json['addedAt'] != null ? DateTime.parse(json['addedAt']) : DateTime.now(),
+        photoDate: json['photoDate'] != null
+            ? DateTime.tryParse(json['photoDate'])
+            : null,
         isProcessing: json['isProcessing'] ?? false,
         hasQR: json['hasQR'] ?? false,
         isQRIS: json['isQRIS'] ?? false,
@@ -156,6 +188,7 @@ class ScannedItem {
         qrType: json['qrType'] ?? 'none',
         qrisDetails: json['qrisDetails'] != null ? QRISDetails.fromJson(json['qrisDetails']) : null,
         errorMessage: json['errorMessage'],
+        isFavorite: json['isFavorite'] ?? false,
       );
 
   ScanCategory get category {

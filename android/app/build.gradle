@@ -5,10 +5,25 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Firebase hanya diaktifkan bila google-services.json tersedia.
+// Tanpa file itu, build tetap jalan dan Remote Config memakai nilai default.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
+
+// Release signing: isi android/key.properties (lihat key.properties.example).
+// Kalau file belum ada, build release tetap jalan dengan debug key (hanya untuk lokal).
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace = "com.qrcheck.app.qr_check"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion = "25.1.8937393"
+    // Play: app baru wajib targetSdk 36 (Android 16) sejak 31 Agustus 2026.
+    compileSdk = 36
+    ndkVersion = "27.0.12077973"
 
     compileOptions {
         coreLibraryDesugaringEnabled true
@@ -25,17 +40,44 @@ android {
         applicationId = "com.qrcheck.app.qr_check"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 21
-        targetSdk = flutter.targetSdkVersion
+        minSdk = 24
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Buang ABI emulator (x86/x86_64). Perangkat pengguna selalu ARM,
+        // dan library ML Kit untuk x86 saja menyumbang ~33 MB di AAB.
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a"
+        }
+
+        // AdMob App ID. Default = test App ID resmi Google (aman untuk dev).
+        // Rilis produksi: flutter build appbundle -PadmobAppId=ca-app-pub-XXXX~YYYY
+        manifestPlaceholders["admobAppId"] =
+            (project.findProperty("admobAppId") ?: "ca-app-pub-3940256099942544~3347511713").toString()
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias = keystoreProperties["keyAlias"]
+                keyPassword = keystoreProperties["keyPassword"]
+                storeFile = file(keystoreProperties["storeFile"])
+                storePassword = keystoreProperties["storePassword"]
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            // Play Store menolak build yang ditandatangani debug key.
+            // Isi android/key.properties supaya memakai upload keystore.
+            signingConfig = keystorePropertiesFile.exists()
+                ? signingConfigs.release
+                : signingConfigs.debug
+            // R8 aktif secara default pada build release Flutter.
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                'proguard-rules.pro'
         }
     }
 }
@@ -46,4 +88,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'
+    // Google Play Billing (PBL 8.x — wajib >= 8 sejak 1 Nov 2026 untuk update aplikasi)
+    implementation "com.android.billingclient:billing:8.3.0"
+    // Play In-App Updates (pembaruan tanpa keluar aplikasi)
+    implementation "com.google.android.play:app-update:2.1.0"
 }
