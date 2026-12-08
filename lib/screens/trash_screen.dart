@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../models/scanned_item.dart';
 import '../services/trash_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/info_highlight.dart';
 
 /// Tempat sampah sementara: item yang baru dihapus bisa dipulihkan.
 class TrashScreen extends StatefulWidget {
@@ -186,6 +187,8 @@ class _TrashScreenState extends State<TrashScreen> {
             ],
           ),
           actions: [
+            InfoHighlightButton(
+                topic: AppInfo.trash(), tooltip: 'Info Tempat Sampah'),
             if (_entries.isNotEmpty)
               TextButton(
                 onPressed: _emptyAll,
@@ -212,34 +215,11 @@ class _TrashScreenState extends State<TrashScreen> {
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: AppTheme.qrAmber.withOpacity(isDark ? 0.12 : 0.10),
-                            borderRadius: BorderRadius.circular(11),
-                            border: Border.all(
-                                color: AppTheme.qrAmber.withOpacity(0.35)),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.schedule_rounded,
-                                  size: 15, color: AppTheme.qrAmber),
-                              const SizedBox(width: 9),
-                              Expanded(
-                                child: Text(
-                                  '${_entries.length} item · otomatis dibersihkan '
-                                  'setelah ${TrashService.retentionLabel}.',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    height: 1.4,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.inkColor(isDark),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        InfoHighlightBanner(
+                          topic: AppInfo.trash(),
+                          label: '${_entries.length} item · bisa dipulihkan '
+                              '${TrashService.retentionLabel}',
+                          trailing: 'Detail',
                         ),
                         const SizedBox(height: 12),
                         SizedBox(

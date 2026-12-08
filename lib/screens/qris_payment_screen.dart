@@ -8,6 +8,7 @@ import '../models/payment_record.dart';
 import '../services/auth_service.dart';
 import '../services/payment_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/info_highlight.dart';
 
 /// Nominal PRO untuk jalur pembayaran QRIS manual (di luar Google Play).
 const int kQrisProAmount = 15000;
@@ -628,6 +629,8 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
         elevation: 0,
         backgroundColor: AppTheme.cardColor(isDark),
         actions: [
+          InfoHighlightButton(
+              topic: AppInfo.payment(), tooltip: 'Info pembayaran PRO'),
           IconButton(
             tooltip: 'Riwayat Pembayaran',
             icon: Icon(Icons.receipt_long_rounded, color: AppTheme.inkColor(isDark)),

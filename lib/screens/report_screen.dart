@@ -6,6 +6,7 @@ import '../models/scanned_item.dart';
 import '../services/export_service.dart';
 import '../services/monetization_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/info_highlight.dart';
 
 enum _RangePreset { d7, d30, d90, all, custom }
 
@@ -358,6 +359,7 @@ class _ReportScreenState extends State<ReportScreen> {
           ],
         ),
         actions: [
+          InfoHighlightButton(topic: AppInfo.report(), tooltip: 'Info laporan'),
           IconButton(
             tooltip: 'Ekspor CSV / Excel',
             onPressed: filtered.isEmpty || _exporting ? null : () => _export(filtered),

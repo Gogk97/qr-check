@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/info_highlight.dart';
 import '../widgets/app_logo.dart';
 import 'home_screen.dart';
 
@@ -380,6 +381,29 @@ class _LoginScreenState extends State<LoginScreen> {
                             fontSize: 11,
                             color: inkMuted,
                             height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: () =>
+                                showInfoSheet(context, AppInfo.account()),
+                            icon: const Icon(Icons.info_outline_rounded,
+                                size: 14, color: AppTheme.qrAmber),
+                            label: Text(
+                              'Tentang akun tamu & Google',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.qrAmber,
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              minimumSize: Size.zero,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
                           ),
                         ),
                       ],

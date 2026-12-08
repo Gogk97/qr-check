@@ -190,7 +190,7 @@ void main() {
     test('default mengikuti AppConfig', () {
       expect(TrashService.retentionHours, AppConfig.trashRetentionHours);
       expect(TrashService.retention,
-          Duration(hours: AppConfig.trashRetentionHours));
+          const Duration(hours: AppConfig.trashRetentionHours));
       expect(TrashService.retentionLabel, '${AppConfig.trashRetentionHours} jam');
     });
 
