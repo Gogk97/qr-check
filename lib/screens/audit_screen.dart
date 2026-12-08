@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../models/scanned_item.dart';
 import '../services/qris_audit_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/info_highlight.dart';
 import '../widgets/qris_detail_bottom_sheet.dart';
 
 /// Halaman audit seluruh QRIS tersimpan.
@@ -101,10 +100,6 @@ class _AuditScreenState extends State<AuditScreen> {
             ),
           ],
         ),
-        actions: [
-          InfoHighlightButton(topic: AppInfo.audit(), tooltip: 'Info audit'),
-          const SizedBox(width: 6),
-        ],
       ),
       body: _sorted.isEmpty
           ? _buildEmpty(isDark)

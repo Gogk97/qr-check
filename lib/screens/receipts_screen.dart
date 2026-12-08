@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transfer_receipt.dart';
 import '../services/receipt_scan_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/info_highlight.dart';
 
 /// Daftar bukti transfer hasil OCR on-device.
 class ReceiptsScreen extends StatefulWidget {
@@ -318,8 +317,6 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
             style: TextStyle(
                 fontSize: 17, fontWeight: FontWeight.w800, color: ink)),
         actions: [
-          InfoHighlightButton(
-              topic: AppInfo.receipts(), tooltip: 'Info bukti transfer'),
           IconButton(
             tooltip: 'Pindai bukti transfer',
             onPressed: _scanning ? null : _startScan,

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../models/scanned_item.dart';
 import '../theme/app_theme.dart';
-import '../widgets/info_highlight.dart';
 import '../widgets/scanned_item_card.dart';
 
 enum _FavFilter { all, qris, qr }
@@ -192,8 +191,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ],
         ),
         actions: [
-          InfoHighlightButton(
-              topic: AppInfo.favorites(), tooltip: 'Info favorit'),
           if (all.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(right: 14),

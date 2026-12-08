@@ -25,7 +25,6 @@ import '../services/quota_service.dart';
 import '../services/share_intent_service.dart';
 import '../services/trash_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/info_highlight.dart';
 import '../services/account_service.dart';
 import '../services/ad_gate.dart';
 import '../widgets/app_logo.dart';
@@ -2323,7 +2322,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
         actions: [
-          InfoHighlightButton(topic: AppInfo.home(), tooltip: 'Info Qristal'),
           // Laporan QRIS (fitur PRO)
           Padding(
             padding: const EdgeInsets.only(right: 8),

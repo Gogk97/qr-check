@@ -9,7 +9,6 @@ import '../models/scanned_item.dart';
 import '../services/backup_service.dart';
 import '../services/monetization_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/info_highlight.dart';
 import '../utils/app_log.dart';
 
 /// Halaman backup & pemulihan data QRIS.
@@ -332,10 +331,6 @@ class _BackupScreenState extends State<BackupScreen> {
             ),
           ],
         ),
-        actions: [
-          InfoHighlightButton(topic: AppInfo.backup(), tooltip: 'Info backup'),
-          const SizedBox(width: 6),
-        ],
       ),
       // Banner adaptif di bawah konten (otomatis hilang untuk PRO).
       body: SafeArea(
