@@ -1,4 +1,6 @@
 import 'dart:io';
+import '../services/analytics_service.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -90,6 +92,7 @@ class _TrashScreenState extends State<TrashScreen> {
   Future<void> _restoreAll() async {
     if (_entries.isEmpty) return;
     final restored = await TrashService.restore(_entries);
+    unawaited(AnalyticsService.instance.logTrashRestore(restored.length));
     if (!mounted) return;
     _restoredItems.addAll(restored);
     setState(() {
@@ -102,6 +105,9 @@ class _TrashScreenState extends State<TrashScreen> {
 
   Future<void> _restoreOne(TrashEntry entry) async {
     final restored = await TrashService.restore([entry]);
+    if (restored.isNotEmpty) {
+      unawaited(AnalyticsService.instance.logTrashRestore(1));
+    }
     if (!mounted) return;
     setState(() => _entries =
         _entries.where((e) => e.id != entry.id).toList());
@@ -172,7 +178,9 @@ class _TrashScreenState extends State<TrashScreen> {
     );
     if (confirmed != true) return;
 
+    final removedCount = _entries.length;
     await TrashService.empty();
+    unawaited(AnalyticsService.instance.logTrashEmpty(removedCount));
     if (!mounted) return;
     setState(() => _entries = const []);
   }

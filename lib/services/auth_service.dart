@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'crash_service.dart';
+import 'analytics_service.dart';
+import 'dart:async';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -75,6 +78,10 @@ class AuthService {
       await QuotaService.initQuotaForLogin(isGoogle: false, userId: user.id);
       await MonetizationService.isProUser(userId: user.id);
       await syncDeviceInfoToServer();
+      unawaited(AnalyticsService.instance.logLogin('guest'));
+      unawaited(AnalyticsService.instance.setUserProperties(isGuest: true));
+      unawaited(CrashService.setUser(user.id));
+      unawaited(CrashService.setKey('account_type', 'guest'));
       return user;
     } catch (e) {
       AppLog.d('⚠️ Supabase Anonymous login error, fallback local: $e');
@@ -126,6 +133,10 @@ class AuthService {
       await QuotaService.initQuotaForLogin(isGoogle: true, userId: user.id);
       await MonetizationService.isProUser(userId: user.id);
       await syncDeviceInfoToServer();
+      unawaited(AnalyticsService.instance.logLogin('google'));
+      unawaited(AnalyticsService.instance.setUserProperties(isGuest: false));
+      unawaited(CrashService.setUser(user.id));
+      unawaited(CrashService.setKey('account_type', 'google'));
       return user;
     } catch (e) {
       AppLog.d('Google Sign-In Error: $e');
@@ -143,6 +154,9 @@ class AuthService {
     } catch (e) {
       AppLog.d('Error during Sign-Out: $e');
     }
+    unawaited(AnalyticsService.instance.logLogout());
+    unawaited(AnalyticsService.instance.setUserId(null));
+    unawaited(CrashService.setUser(null));
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userKey);
     await prefs.setBool(_isLoggedInKey, false);

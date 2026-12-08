@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../services/analytics_service.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -649,6 +650,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openAudit() async {
     if (!await AdGate.allow(context)) return;
     if (!mounted) return;
+    unawaited(AnalyticsService.instance.logAuditOpen(
+      items: _items.where((e) => e.isQRIS).length,
+      suspicious: _needsReviewCount,
+    ));
     await AuditScreen.open(context, _items);
     if (mounted) setState(() {});
   }
@@ -656,6 +661,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openTrash() async {
     if (!await AdGate.allow(context)) return;
     if (!mounted) return;
+    final trashCount = await TrashService.count();
+    if (!mounted) return;
+    unawaited(AnalyticsService.instance.logTrashOpen(trashCount));
     final restored = await TrashScreen.open(context);
     if (restored.isEmpty || !mounted) return;
     setState(() => _items.insertAll(0, restored));
@@ -1136,6 +1144,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     _scanStopwatch.reset();
     _scanStopwatch.start();
+    unawaited(AnalyticsService.instance.logScanStart('gallery'));
 
     final notificationService = NotificationService();
     await notificationService.init();
@@ -1212,6 +1221,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _saveItemsToStorage();
 
     final wasCancelled = _isCancelRequested;
+    unawaited(AnalyticsService.instance.logScanComplete(
+      scanned: _totalToProcess,
+      found: qrisCount,
+      durationMs: _scanStopwatch.elapsedMilliseconds,
+      cancelled: wasCancelled,
+    ));
     if (!wasCancelled) {
       await notificationService.showScanComplete(
         totalProcessed: _totalToProcess,
@@ -1255,6 +1270,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     _scanStopwatch.reset();
     _scanStopwatch.start();
+    unawaited(AnalyticsService.instance.logScanStart('gallery'));
 
     final notificationService = NotificationService();
     await notificationService.init();
@@ -1329,6 +1345,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _saveItemsToStorage();
 
     final wasCancelled = _isCancelRequested;
+    unawaited(AnalyticsService.instance.logScanComplete(
+      scanned: _totalToProcess,
+      found: qrisCount,
+      durationMs: _scanStopwatch.elapsedMilliseconds,
+      cancelled: wasCancelled,
+    ));
     if (!wasCancelled) {
       await notificationService.showScanComplete(
         totalProcessed: _totalToProcess,
@@ -2275,6 +2297,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _saveItemsToStorage();
       // Gating interstitial AdMob: hanya dihitung dari aksi hapus yang berhasil.
       AdService.noteUserAction();
+      unawaited(AnalyticsService.instance.logDeleteQris(
+        count: itemsToRemove.length,
+        isPro: isPro,
+        remainingQuota: remaining,
+      ));
 
       // Info hapus permanen + jalan pintas ke halaman Tempat Sampah.
       var openedTrash = false;
@@ -2343,6 +2370,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     setState(() => _items.insertAll(0, restored));
     await _saveItemsToStorage();
+    unawaited(AnalyticsService.instance.logUndoDelete(restored.length));
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

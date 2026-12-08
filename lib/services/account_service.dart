@@ -1,4 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'crash_service.dart';
+import 'analytics_service.dart';
+import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/app_log.dart';
@@ -115,6 +118,10 @@ class AccountService {
         code: code,
       );
     }
+
+    final guest = (await AuthService.getCurrentUser())?.isGuest ?? true;
+    unawaited(AnalyticsService.instance.logAccountDeleted(isGuest: guest));
+    unawaited(CrashService.log('account_deleted'));
 
     // Bersihkan sesi + identitas login lokal, lalu data akun lainnya.
     try {

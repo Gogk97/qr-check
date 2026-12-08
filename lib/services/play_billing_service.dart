@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'crash_service.dart';
+import 'analytics_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -328,6 +330,12 @@ class PlayBillingService {
       final data = res.data;
       final ok = data is Map && data['success'] == true;
       if (ok) {
+        unawaited(AnalyticsService.instance.logPurchaseSuccess(
+          purchase.productIds.isNotEmpty
+              ? purchase.productIds.first
+              : kProLifetimeProductId,
+        ));
+        unawaited(CrashService.log('purchase_verified'));
         await _forgetPendingToken(purchase.purchaseToken);
       } else {
         await _rememberPendingToken(purchase.purchaseToken);

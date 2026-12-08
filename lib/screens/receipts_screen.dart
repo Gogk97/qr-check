@@ -1,4 +1,6 @@
 import 'dart:convert';
+import '../services/analytics_service.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -118,6 +120,10 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
       if (mounted) nav.pop();
       if (!mounted) return;
       setState(() => _receipts = result.receipts);
+      unawaited(AnalyticsService.instance.logReceiptScan(
+        found: result.found,
+        saved: result.receipts.length,
+      ));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,

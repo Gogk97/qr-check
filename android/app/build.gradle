@@ -9,6 +9,8 @@ plugins {
 // Tanpa file itu, build tetap jalan dan Remote Config memakai nilai default.
 if (file("google-services.json").exists()) {
     apply plugin: "com.google.gms.google-services"
+    // Crashlytics: unggah mapping & simbol native otomatis saat build release.
+    apply plugin: "com.google.firebase.crashlytics"
 }
 
 // Release signing: isi android/key.properties (lihat key.properties.example).

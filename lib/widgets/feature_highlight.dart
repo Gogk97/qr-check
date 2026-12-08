@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/analytics_service.dart';
 import '../theme/app_theme.dart';
 
 /// Satu langkah sorotan: bagian UI mana yang disorot + teks penjelasannya.
@@ -79,31 +80,36 @@ class FeatureHighlight {
     if (steps.isEmpty) return;
     if (!force && await hasSeen(id)) return;
     if (!context.mounted) return;
-    await show(context, steps: steps);
+    unawaited(AnalyticsService.instance.logTour('start', id));
+    final completed = await show(context, steps: steps);
+    unawaited(AnalyticsService.instance.logTour(
+      completed ? 'complete' : 'skip',
+      id,
+    ));
     await markSeen(id);
   }
 
   /// Tampilkan sekarang juga (dipakai untuk "Putar ulang panduan").
-  static Future<void> show(
+  static Future<bool> show(
     BuildContext context, {
     required List<HighlightStep> steps,
   }) async {
-    if (steps.isEmpty || !context.mounted) return;
+    if (steps.isEmpty || !context.mounted) return true;
     final overlay = Overlay.of(context, rootOverlay: true);
-    final done = Completer<void>();
+    final done = Completer<bool>();
     late OverlayEntry entry;
 
     entry = OverlayEntry(
       builder: (_) => _HighlightTour(
         steps: steps,
-        onDone: () {
+        onDone: (completed) {
           if (entry.mounted) entry.remove();
-          if (!done.isCompleted) done.complete();
+          if (!done.isCompleted) done.complete(completed);
         },
       ),
     );
     overlay.insert(entry);
-    await done.future;
+    return done.future;
   }
 }
 
@@ -111,7 +117,7 @@ class _HighlightTour extends StatefulWidget {
   const _HighlightTour({required this.steps, required this.onDone});
 
   final List<HighlightStep> steps;
-  final VoidCallback onDone;
+  final void Function(bool completed) onDone;
 
   @override
   State<_HighlightTour> createState() => _HighlightTourState();
@@ -135,7 +141,7 @@ class _HighlightTourState extends State<_HighlightTour> {
 
   void _next() {
     if (_isLast) {
-      widget.onDone();
+      widget.onDone(true);
       return;
     }
     setState(() => _index++);
@@ -170,7 +176,7 @@ class _HighlightTourState extends State<_HighlightTour> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) widget.onDone();
+        if (!didPop) widget.onDone(false);
       },
       child: Material(
         color: Colors.transparent,
@@ -284,7 +290,7 @@ class _HighlightTourState extends State<_HighlightTour> {
               Row(
                 children: [
                   TextButton(
-                    onPressed: widget.onDone,
+                    onPressed: () => widget.onDone(false),
                     style: TextButton.styleFrom(
                       minimumSize: Size.zero,
                       padding:
