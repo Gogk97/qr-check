@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/transfer_receipt.dart';
 import '../services/receipt_scan_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/feature_highlight.dart';
 
 /// Daftar bukti transfer hasil OCR on-device.
 class ReceiptsScreen extends StatefulWidget {
@@ -23,6 +24,9 @@ class ReceiptsScreen extends StatefulWidget {
 }
 
 class _ReceiptsScreenState extends State<ReceiptsScreen> {
+  // Target sorotan panduan fitur.
+  final GlobalKey _tourScanKey = GlobalKey();
+
   final TextEditingController _search = TextEditingController();
   final NumberFormat _money =
       NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
@@ -37,7 +41,26 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeatureTour());
   }
+
+  /// Sorotan fitur halaman (sekali per pengguna).
+  Future<void> _maybeShowFeatureTour() async {
+    if (!mounted) return;
+    await FeatureHighlight.showOnce(
+      context,
+      id: FeatureHighlight.receiptsTour,
+      steps: [
+        HighlightStep(
+          targetKey: _tourScanKey,
+          icon: Icons.document_scanner_outlined,
+          title: 'Pindai bukti transfer',
+          body: 'OCR membaca nominal, bank, dan tanggal dari screenshot. Hasilnya '
+              'disimpan di perangkat, tidak diunggah.',
+        ),],
+    );
+  }
+
 
   @override
   void dispose() {
@@ -318,6 +341,7 @@ class _ReceiptsScreenState extends State<ReceiptsScreen> {
                 fontSize: 17, fontWeight: FontWeight.w800, color: ink)),
         actions: [
           IconButton(
+            key: _tourScanKey,
             tooltip: 'Pindai bukti transfer',
             onPressed: _scanning ? null : _startScan,
             icon: _scanning

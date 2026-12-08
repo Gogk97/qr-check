@@ -6,6 +6,7 @@ import '../models/scanned_item.dart';
 import '../services/export_service.dart';
 import '../services/monetization_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/feature_highlight.dart';
 
 enum _RangePreset { d7, d30, d90, all, custom }
 
@@ -27,6 +28,9 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
+  // Target sorotan panduan fitur.
+  final GlobalKey _tourExportKey = GlobalKey();
+
   static final NumberFormat _money =
       NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   static final DateFormat _dayFmt = DateFormat('d MMM', 'id_ID');
@@ -42,7 +46,26 @@ class _ReportScreenState extends State<ReportScreen> {
   void initState() {
     super.initState();
     _all = ExportService.reportEntries(widget.items);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeatureTour());
   }
+
+  /// Sorotan fitur halaman (sekali per pengguna).
+  Future<void> _maybeShowFeatureTour() async {
+    if (!mounted) return;
+    await FeatureHighlight.showOnce(
+      context,
+      id: FeatureHighlight.reportTour,
+      steps: [
+        HighlightStep(
+          targetKey: _tourExportKey,
+          icon: Icons.ios_share_rounded,
+          title: 'Ekspor laporan',
+          body: 'Unduh CSV atau Excel untuk diolah di spreadsheet. Atur filter '
+              'tanggal dan nominal lebih dulu agar hasilnya rapi.',
+        ),],
+    );
+  }
+
 
   double get _maxAmount {
     if (_all.isEmpty) return 0;
@@ -359,6 +382,7 @@ class _ReportScreenState extends State<ReportScreen> {
         ),
         actions: [
           IconButton(
+            key: _tourExportKey,
             tooltip: 'Ekspor CSV / Excel',
             onPressed: filtered.isEmpty || _exporting ? null : () => _export(filtered),
             icon: _exporting

@@ -9,6 +9,7 @@ import '../models/scanned_item.dart';
 import '../services/backup_service.dart';
 import '../services/monetization_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/feature_highlight.dart';
 import '../utils/app_log.dart';
 
 /// Halaman backup & pemulihan data QRIS.
@@ -46,6 +47,33 @@ class BackupScreen extends StatefulWidget {
 
 class _BackupScreenState extends State<BackupScreen> {
   static final DateFormat _dateFmt = DateFormat('d MMM yyyy · HH:mm', 'id_ID');
+
+  // Target sorotan panduan fitur.
+  final GlobalKey _tourBackupKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeatureTour());
+  }
+
+  /// Sorotan fitur halaman (sekali per pengguna).
+  Future<void> _maybeShowFeatureTour() async {
+    if (!mounted) return;
+    await FeatureHighlight.showOnce(
+      context,
+      id: FeatureHighlight.backupTour,
+      steps: [
+        HighlightStep(
+          targetKey: _tourBackupKey,
+          icon: Icons.download_rounded,
+          title: 'Backup ke satu file',
+          body: 'Seluruh QRIS beserta gambarnya disimpan ke file .qristal, lalu '
+              'bisa dipulihkan di perangkat lain.',
+        ),],
+    );
+  }
+
 
   bool _busy = false;
 
@@ -341,6 +369,7 @@ class _BackupScreenState extends State<BackupScreen> {
           children: [
             _card(
               isDark,
+              key: _tourBackupKey,
               icon: Icons.download_rounded,
               title: 'Buat file backup',
               description:
@@ -422,6 +451,7 @@ class _BackupScreenState extends State<BackupScreen> {
 
   Widget _card(
     bool isDark, {
+    Key? key,
     required IconData icon,
     required String title,
     required String description,
@@ -430,6 +460,7 @@ class _BackupScreenState extends State<BackupScreen> {
     required VoidCallback? onPressed,
   }) {
     return Container(
+      key: key,
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: AppTheme.cardColor(isDark),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/feature_highlight.dart';
 import '../widgets/app_logo.dart';
 import 'home_screen.dart';
 
@@ -13,6 +14,40 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  // Target sorotan panduan login.
+  final GlobalKey _tourGoogleKey = GlobalKey();
+  final GlobalKey _tourGuestKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeatureTour());
+  }
+
+  /// Sorotan pilihan masuk (sekali per pengguna).
+  Future<void> _maybeShowFeatureTour() async {
+    if (!mounted) return;
+    await FeatureHighlight.showOnce(
+      context,
+      id: FeatureHighlight.loginTour,
+      steps: [
+        HighlightStep(
+          targetKey: _tourGoogleKey,
+          icon: Icons.verified_user_outlined,
+          title: 'Masuk dengan Google',
+          body: 'PRO melekat pada akun, bukan perangkat, dan data bisa '
+              'dipulihkan di ponsel lain.',
+        ),
+        HighlightStep(
+          targetKey: _tourGuestKey,
+          icon: Icons.person_outline_rounded,
+          title: 'Coba tanpa mendaftar',
+          body: 'Mode tamu langsung bisa dipakai. Semua data scan tetap '
+              'tersimpan di perangkat ini.',
+        ),
+      ],
+    );
+  }
   bool _isLoadingGoogle = false;
   bool _isLoadingGuest = false;
 
@@ -258,6 +293,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         // Primary Action: Google Sign In (High-Contrast Alabaster on Carbon)
                         SizedBox(
+                          key: _tourGoogleKey,
                           height: 50,
                           child: ElevatedButton(
                             onPressed: (_isLoadingGoogle || _isLoadingGuest)
@@ -324,6 +360,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         // Secondary Action: Guest Mode
                         SizedBox(
+                          key: _tourGuestKey,
                           height: 48,
                           child: OutlinedButton(
                             onPressed: (_isLoadingGoogle || _isLoadingGuest)

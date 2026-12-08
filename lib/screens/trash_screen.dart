@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../models/scanned_item.dart';
 import '../services/trash_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/feature_highlight.dart';
 
 /// Tempat sampah sementara: item yang baru dihapus bisa dipulihkan.
 class TrashScreen extends StatefulWidget {
@@ -24,6 +25,10 @@ class TrashScreen extends StatefulWidget {
 }
 
 class _TrashScreenState extends State<TrashScreen> {
+  // Target sorotan panduan fitur.
+  final GlobalKey _tourBannerKey = GlobalKey();
+  final GlobalKey _tourRestoreKey = GlobalKey();
+
   static final NumberFormat _money = NumberFormat('#,##0', 'id_ID');
 
   List<TrashEntry> _entries = const [];
@@ -40,6 +45,33 @@ class _TrashScreenState extends State<TrashScreen> {
     _load();
   }
 
+  /// Sorotan fitur Tempat Sampah (sekali per pengguna).
+  Future<void> _maybeShowFeatureTour() async {
+    // Tanpa item, tidak ada yang bisa disorot — jangan tandai sudah dilihat.
+    if (!mounted || _entries.isEmpty) return;
+    await FeatureHighlight.showOnce(
+      context,
+      id: FeatureHighlight.trashTour,
+      steps: [
+        HighlightStep(
+          targetKey: _tourBannerKey,
+          icon: Icons.schedule_rounded,
+          title: 'Ada masa tenggang',
+          body: 'Item di sini bisa dipulihkan selama '
+              '${TrashService.retentionLabel}. Setelah itu baru dihapus '
+              'permanen.',
+        ),
+        HighlightStep(
+          targetKey: _tourRestoreKey,
+          icon: Icons.restore_rounded,
+          title: 'Pulihkan kapan saja',
+          body: 'Ketuk untuk mengembalikan semua item ke Beranda. Gunakan '
+              'tombol hapus permanen bila memang ingin membuangnya sekarang.',
+        ),
+      ],
+    );
+  }
+
   Future<void> _load() async {
     await TrashService.purgeExpired();
     final dir = await TrashService.dir();
@@ -50,6 +82,9 @@ class _TrashScreenState extends State<TrashScreen> {
       _entries = entries;
       _loading = false;
     });
+    if (_entries.isNotEmpty) {
+      await _maybeShowFeatureTour();
+    }
   }
 
   Future<void> _restoreAll() async {
@@ -213,6 +248,7 @@ class _TrashScreenState extends State<TrashScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                       children: [
                         Container(
+                          key: _tourBannerKey,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(
@@ -245,6 +281,7 @@ class _TrashScreenState extends State<TrashScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
+                            key: _tourRestoreKey,
                             onPressed: _restoreAll,
                             icon: const Icon(Icons.restore_rounded, size: 18),
                             label: Text(

@@ -28,6 +28,7 @@ import '../theme/app_theme.dart';
 import '../services/account_service.dart';
 import '../services/ad_gate.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/feature_highlight.dart';
 import '../widgets/scanned_item_card.dart';
 import '../widgets/stats_card.dart';
 import '../widgets/delete_account_dialog.dart';
@@ -60,6 +61,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+
+  // Target sorotan panduan fitur (coach-mark).
+  final GlobalKey _tourStatsKey = GlobalKey();
+  final GlobalKey _tourScanKey = GlobalKey();
+  final GlobalKey _tourProfileKey = GlobalKey();
   /// Di-set ketika pengguna diarahkan ke Pengaturan; begitu kembali ke app,
   /// izin dicek ulang lalu pemindaian dilanjutkan otomatis.
   bool _pendingScanAfterPermission = false;
@@ -89,6 +95,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   String _selectedAcquirerFilter = 'ALL';
 
+  /// Sorotan fitur utama Beranda (sekali per pengguna).
+  Future<void> _maybeShowFeatureTour() async {
+    if (!mounted) return;
+    await FeatureHighlight.showOnce(
+      context,
+      id: FeatureHighlight.homeTour,
+      steps: [
+        HighlightStep(
+          targetKey: _tourStatsKey,
+          icon: Icons.insights_rounded,
+          title: 'Ringkasan QRIS & QR',
+          body: 'Ketuk kartu untuk memfilter daftar. Angka di sini mengikuti '
+              'hasil pemindaian terakhir.',
+        ),
+        HighlightStep(
+          targetKey: _tourScanKey,
+          icon: Icons.qr_code_scanner_rounded,
+          title: 'Pindai galeri sekali jalan',
+          body: 'Semua foto dibaca di perangkat. QRIS yang ditemukan masuk ke '
+              'daftar — tidak ada foto yang diunggah ke server.',
+        ),
+        HighlightStep(
+          targetKey: _tourProfileKey,
+          icon: Icons.person_outline_rounded,
+          title: 'Profil, kuota & Tempat Sampah',
+          body: 'Sisa kuota hapus, PRO, Tempat Sampah, dan pengaturan akun ada '
+              'di sini.',
+        ),
+      ],
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -108,6 +146,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Pembaruan aplikasi lewat Play (flexible by default).
       InAppUpdateService.attachContext(context);
       await InAppUpdateService.checkAndPrompt(context);
+      if (!mounted) return;
+      await _maybeShowFeatureTour();
     });
   }
 
@@ -1691,6 +1731,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: () async {
+                      Navigator.of(ctx).pop();
+                      await FeatureHighlight.resetAll();
+                      if (!mounted) return;
+                      await _maybeShowFeatureTour();
+                    },
+                    icon: const Icon(Icons.auto_awesome_outlined,
+                        size: 15, color: AppTheme.primary),
+                    label: const Text(
+                      'Putar ulang panduan',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ),
                   TextButton(
                     onPressed: () async {
                       final navigator = Navigator.of(context);
@@ -2405,6 +2463,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
           Padding(
+            key: _tourProfileKey,
             padding: const EdgeInsets.only(right: 16),
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
@@ -2432,6 +2491,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           children: [
             // Top Dashboard & Stats
             Padding(
+              key: _tourStatsKey,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
@@ -3026,6 +3086,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   Expanded(
                     flex: 4,
                     child: ElevatedButton.icon(
+                      key: _tourScanKey,
                       onPressed:
                           _isBatchProcessing ? null : _scanAllGalleryPhotos,
                       icon: const Icon(Icons.qr_code_scanner_rounded, size: 19),

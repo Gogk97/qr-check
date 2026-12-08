@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../models/scanned_item.dart';
 import '../theme/app_theme.dart';
+import '../widgets/feature_highlight.dart';
 import '../widgets/scanned_item_card.dart';
 
 enum _FavFilter { all, qris, qr }
@@ -42,6 +43,32 @@ class FavoritesScreen extends StatefulWidget {
 }
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
+  // Target sorotan panduan fitur.
+  final GlobalKey _tourSearchKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeatureTour());
+  }
+
+  /// Sorotan fitur halaman (sekali per pengguna).
+  Future<void> _maybeShowFeatureTour() async {
+    if (!mounted || _favorites.isEmpty) return;
+    await FeatureHighlight.showOnce(
+      context,
+      id: FeatureHighlight.favoritesTour,
+      steps: [
+        HighlightStep(
+          targetKey: _tourSearchKey,
+          icon: Icons.search_rounded,
+          title: 'Cari & kelola favorit',
+          body: 'Cari merchant, kota, atau nama file. Ketuk ikon bintang pada '
+              'kartu untuk menambah atau melepas favorit.',
+        ),],
+    );
+  }
+
   _FavFilter _filter = _FavFilter.all;
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
@@ -356,6 +383,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   Widget _buildSearch(bool isDark) {
     return Padding(
+      key: _tourSearchKey,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       child: TextField(
         controller: _searchController,

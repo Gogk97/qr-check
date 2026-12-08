@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models/scanned_item.dart';
 import '../services/qris_audit_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/feature_highlight.dart';
 import '../widgets/qris_detail_bottom_sheet.dart';
 
 /// Halaman audit seluruh QRIS tersimpan.
@@ -28,6 +29,9 @@ class AuditScreen extends StatefulWidget {
 enum _AuditFilter { all, safe, review, suspicious }
 
 class _AuditScreenState extends State<AuditScreen> {
+  // Target sorotan panduan fitur.
+  final GlobalKey _tourStatsKey = GlobalKey();
+
   static final DateFormat _dateFmt = DateFormat('d MMM yyyy', 'id_ID');
   static final NumberFormat _money = NumberFormat('#,##0', 'id_ID');
 
@@ -46,6 +50,7 @@ class _AuditScreenState extends State<AuditScreen> {
         final sb = _results[b.id]?.score ?? 100;
         return sa.compareTo(sb);
       });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeatureTour());
   }
 
   List<ScannedItem> get _filtered {
@@ -63,6 +68,24 @@ class _AuditScreenState extends State<AuditScreen> {
   int _count(AuditVerdict verdict) => _results.values
       .where((r) => r.verdict == verdict)
       .length;
+
+
+  /// Sorotan fitur halaman (sekali per pengguna).
+  Future<void> _maybeShowFeatureTour() async {
+    if (!mounted || _sorted.isEmpty) return;
+    await FeatureHighlight.showOnce(
+      context,
+      id: FeatureHighlight.auditTour,
+      steps: [
+        HighlightStep(
+          targetKey: _tourStatsKey,
+          icon: Icons.verified_user_rounded,
+          title: 'Ringkasan audit',
+          body: 'Ketuk kartu skor untuk memfilter QRIS yang perlu dicek. Semua '
+              'pemeriksaan berjalan di perangkat.',
+        ),],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +144,7 @@ class _AuditScreenState extends State<AuditScreen> {
                   ),
                   const SizedBox(height: 12),
                   Row(
+                    key: _tourStatsKey,
                     children: [
                       Expanded(
                         child: _stat(isDark, 'Aman', safe, AppTheme.qrisGreen,
